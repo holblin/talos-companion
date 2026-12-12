@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 660" role="img" aria-labelledby="title desc">
+  <title id="title">Talos Companion deployment boundaries</title>
+  <desc id="desc">Browser and Omni call one Rust service. A supervised agent runs optional connectors. The service stores live data and encrypted archives on a persistent volume and can send encrypted copies to external storage.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8Z" fill="#42637a"/>
+    </marker>
+    <style>
+      text {font: 16px system-ui,sans-serif; fill:#264258}
+      .head {font-size:19px;font-weight:650;fill:#112f45}
+      .small {font-size:14px}
+      .cap {font-size:13px;letter-spacing:1.8px;font-weight:700;fill:#31635f}
+      .box {fill:white;stroke:#a7bcc8;stroke-width:1.5}
+      .edge {stroke:#42637a;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1080" height="660" rx="14" fill="#f7fafc"/>
+  <text x="32" y="44" class="head">Talos Companion  /  Deployment boundaries</text>
+  <text x="32" y="79" class="cap">CLIENTS</text>
+  <text x="837" y="79" class="cap">EXTERNAL SYSTEMS</text>
+  <rect x="287" y="65" width="480" height="362" rx="14" fill="#e1f2ee" stroke="#77a99f"/>
+  <text x="313" y="98" class="cap">CONTAINER  /  READ-ONLY ROOT</text>
+  <rect class="box" x="32" y="124" width="184" height="91" rx="9"/>
+  <text x="50" y="158" class="head">Browser</text>
+  <text x="50" y="187">React application</text>
+  <rect class="box" x="32" y="275" width="184" height="96" rx="9"/>
+  <text x="50" y="310" class="head">Omni</text>
+  <text x="50" y="338">OIDC client</text>
+  <text x="50" y="358">S3 uploader</text>
+  <rect class="box" x="314" y="124" width="426" height="106" rx="9"/>
+  <text x="335" y="157" class="head">Rust service</text>
+  <text x="335" y="185">Axum listener · static assets · identity · S3</text>
+  <text x="335" y="209">Backup scheduler · connector supervisor</text>
+  <rect class="box" x="420" y="302" width="320" height="99" rx="9"/>
+  <text x="440" y="335" class="head">Optional connection agent</text>
+  <text x="440" y="362">Separate process and proxy</text>
+  <text x="440" y="384">cloudflared / tailscaled</text>
+  <rect class="box" x="837" y="124" width="211" height="106" rx="9"/>
+  <text x="854" y="158" class="head">Archive copies</text>
+  <text x="854" y="186">Google Drive</text>
+  <text x="854" y="209">NFSv3 / SMB</text>
+  <rect class="box" x="837" y="302" width="211" height="99" rx="9"/>
+  <text x="854" y="335" class="head">Provider network</text>
+  <text x="854" y="362">Cloudflare Tunnel</text>
+  <text x="854" y="384">Tailscale</text>
+  <path class="edge" d="M216 166H312"/>
+  <path class="edge" d="M216 320H261V205H312"/>
+  <path class="edge" d="M740 172H835"/>
+  <path class="edge" d="M740 349H835" marker-start="url(#arrow)"/>
+  <path class="edge" d="M579 230V300" marker-start="url(#arrow)"/>
+  <text x="592" y="261" class="small">Supervision</text>
+  <text x="592" y="281" class="small">Control files</text>
+  <rect x="32" y="484" width="1016" height="140" rx="12" fill="#e8eff9" stroke="#9eb6cd"/>
+  <text x="53" y="516" class="cap">HOST STORAGE  /  PERSISTENT MOUNTS</text>
+  <path class="edge" d="M352 230V482"/>
+  <path class="edge" d="M579 401V482"/>
+  <text x="53" y="554" class="head">Application data</text>
+  <text x="53" y="581">State, configuration, receiver,</text>
+  <text x="53" y="603">vault, secrets and local archives</text>
+  <text x="417" y="554" class="head">Connector data</text>
+  <text x="417" y="581">Access catalog, credentials,</text>
+  <text x="417" y="603">certificates and control state</text>
+  <text x="763" y="554" class="head">Optional mounts</text>
+  <text x="763" y="581">Omni managed overlay</text>
+  <text x="763" y="603">Mounted backup directory</text>
+</svg>

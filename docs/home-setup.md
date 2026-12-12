@@ -47,7 +47,7 @@ VPN/routed UDP path or explicitly configured upstream gRPC tunnel mode.
 3. Reserve a static DHCP lease for Unraid. Check the listeners below are free.
 4. Read [Omni's license](https://github.com/siderolabs/omni/blob/v1.13.2/LICENSE) and
    [EULA](https://siderolabs.com/eula/). Acceptance must be your own decision.
-5. Review `scripts/home-setup.sh` before running it as root. It controls only its named
+5. Review `delivery/operations/provision/home-setup.sh` before running it as root. It controls only its named
    managed containers, never deletes data volumes, and saves private rollback copies.
    It is an owner-run helper, not a daemon or Docker socket exposed to Companion.
 

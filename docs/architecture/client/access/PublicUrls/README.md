@@ -1,0 +1,27 @@
+[Architecture](../../../README.md) / [Access and Omni workflows](../README.md)
+
+# Public URL administration
+
+## Contract
+
+Match checks to saved access entries and identify the active issuer. Explain migration and provider-wide effects before removal. Keep removal of one saved entry distinct from disconnecting all URLs for a provider.
+
+```mermaid
+flowchart TD
+    n0["Saved accesses"] --> n1["Health results"] --> n2["URL actions"]
+    n2 --> n3["Change issuer"]
+    n2 --> n4["Forget URL"]
+    n2 --> n5["Disconnect provider"]
+```
+
+## Implementation
+
+- Implementation [web/src/client/access/PublicUrls/index.tsx](../../../../../web/src/client/access/PublicUrls/index.tsx)
+
+**Related modules** · [JSON transport](../../shell/api/README.md) · [Document section](../../components/Panel/README.md) · [Form field adapter](../../components/Field/README.md) · [Destructive action confirmation](../../components/RemoveAction/README.md) · [Shared layout styles](../../components/layout/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [Access and Omni page selection](../AccessPages/README.md) · [Connection and repair workflow](../OmniSetup/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md)
+
+## Acceptance scenario
+
+With two URLs on one provider, inspect both removal paths. The full disconnect warning must identify the shared impact and the active provider must remain protected.
+
+**Related tests** · [public-urls.mjs](../../../../../delivery/verification/http/public-urls.mjs) · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)

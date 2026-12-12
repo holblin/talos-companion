@@ -1,0 +1,40 @@
+[Architecture](../../../README.md) / [Omni integration](../README.md)
+
+# Omni configuration lifecycle
+
+## Contract
+
+Validate profiles and origins. Build bootstrap YAML from saved credentials and validated paths. For managed repair, recompute the plan after checking all three endpoints. Require the active origin and matching revision. Save the previous overlay in the vault and attempt to restore it on state persistence failure. Keep the primary YAML outside managed edits.
+
+```mermaid
+flowchart TD
+    n0["New installation"] --> n1["Validate bootstrap"] --> n2["Generate YAML"] --> n3["Download"]
+    n4["Existing YAML"] --> n5["Scoped plan"] --> n6["Live checks"] --> n7["Revision check"] --> n8["Save previous overlay"] --> n9["Apply overlay"]
+    n9 --> n10["Persist callback"]
+```
+
+## Implementation
+
+- Implementation [src/server/integration/omni/mod.rs](../../../../../src/server/integration/omni/mod.rs)
+
+**Related modules** · [Endpoint verification](../endpoint_checks/README.md) · [Application state](../../runtime/model/README.md) · [Recovery material vault](../../storage/vault/README.md)
+
+**[HTTP surface](../../routes.md)**
+
+- `GET /api/omni`
+- `GET /api/omni/bootstrap`
+- `POST /api/omni/bootstrap`
+- `GET /api/omni/bootstrap/config`
+- `POST /api/omni/bootstrap/check`
+- `POST /api/omni/existing/config`
+- `POST /api/omni/plan`
+- `POST /api/omni/discover`
+- `POST /api/omni/apply`
+- `GET /api/omni/ca`
+- `GET /api/omni/talos-ca`
+
+## Acceptance scenario
+
+Modify the source after preview and reject stale apply. Compare generated fields against the pinned Omni schema. Check that unrelated settings survive and downloaded secrets stay out of status summaries.
+
+**Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [omni-bootstrap.mjs](../../../../../delivery/verification/http/omni-bootstrap.mjs) · [omni-bootstrap.test.tsx](../../../../../web/delivery/verification/vitest/omni-bootstrap.test.tsx)

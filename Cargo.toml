@@ -6,6 +6,10 @@ rust-version = "1.98"
 publish = false
 license = "MIT"
 
+[[bin]]
+name = "talos-companion"
+path = "src/server/main.rs"
+
 [lints.rust]
 unsafe_code = "forbid"
 warnings = "deny"

@@ -46,7 +46,7 @@ jobs:
         shell: pwsh
         env:
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
-        run: ./scripts/prepare-unraid.ps1 -DockerHubNamespace $env:DOCKERHUB_USERNAME -TemplateRepository 'holblin/talos-companion-unraid' -OutputDirectory dist/community-apps
+        run: ./delivery/operations/unraid/prepare-unraid.ps1 -DockerHubNamespace $env:DOCKERHUB_USERNAME -TemplateRepository 'holblin/talos-companion-unraid' -OutputDirectory dist/community-apps
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: unraid-template-repository

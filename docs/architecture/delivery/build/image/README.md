@@ -1,0 +1,31 @@
+[Architecture](../../../README.md) / [Build pipeline](../README.md)
+
+# Container runtime
+
+## Contract
+
+Build the Linux musl binary and static web assets. Choose both connectors, cloudflare, tailscale or minimal. Support local builds and registry-only Compose. Run with a numeric identity, read-only root and persistent writable data.
+
+```mermaid
+flowchart TD
+    n0["Rust build"] --> n1["Application layer"]
+    n2["Web build"] --> n1
+    n3["Connector selection"] --> n4["Connector layer"] --> n5["Scratch image"]
+    n1 --> n5 --> n6["Writable data mount"]
+```
+
+## Implementation
+
+- Implementation [Dockerfile](../../../../../Dockerfile)
+- Implementation [.dockerignore](../../../../../.dockerignore)
+- Implementation [compose.yaml](../../../../../compose.yaml)
+- Implementation [deploy/compose.hub.yaml](../../../../../deploy/compose.hub.yaml)
+- Implementation [.env.example](../../../../../.env.example)
+
+**Related modules** · [Toolchain and Rust build](../build/README.md) · [Frontend compilation](../web-build/README.md) · [Image inspection](../../verification/image-check/README.md)
+
+## Acceptance scenario
+
+Inspect each variant for unwanted binaries and start it with the documented volume ownership. Exercise the binary health probe and request the frontend.
+
+**Related tests** · [docker-interface.mjs](../../../../../delivery/verification/http/docker-interface.mjs)

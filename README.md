@@ -1,5 +1,7 @@
 # Talos Companion
 
+[Architecture and module specifications](docs/architecture/README.md) · [HTTP routes](docs/architecture/server/routes.md) · [Structural change guide](docs/architecture/changes.md)
+
 A small, self-hosted Rust + React application for Talos Omni identity and recovery. Deploy it on Unraid with one container. The final Docker image is built **from scratch, with a connector/certificate layer and a separate static Rust executable/frontend layer**. Cloudflare Tunnel and the Tailscale daemon are included by default; smaller variants include either connector or neither. The Tailscale CLI is not bundled.
 
 ![Companion dashboard, using an isolated test account](docs/assets/dashboard.jpg)
@@ -109,7 +111,7 @@ Changing variants preserves appdata but stops any connector omitted from the new
 
 The interface uses React Spectrum S2 for accessible controls, forms, navigation,
 file selection, and recovery tables. Responsive layouts use S2's build-time
-`style()` macro in `web/src/layout.ts`, including explicit native HTML typography
+`style()` macro in `web/src/client/components/layout/index.ts`, including explicit native HTML typography
 through `documentClass()`. There is no app-owned CSS file. The only CSS import is
 Spectrum's standard `page.css`; the macro plugin runs before React in Vite and
 emits one shared CSS bundle.
@@ -141,7 +143,7 @@ serialization, and logout. They do not replace visual browser checks.
 
 `npm ci` applies narrow declaration-only compatibility fixes for React Aria's
 duplicate DOM properties under `exactOptionalPropertyTypes` and the macro
-plugin's unused bundler types. See `web/scripts/patch-dependency-types.mjs` when
+plugin's unused bundler types. See `web/delivery/build/web-build/patch-dependency-types.mjs` when
 upgrading these dependencies. `skipLibCheck` remains disabled.
 The server CSP permits React Aria's two fixed runtime style blocks by hash;
 frontend tests verify those hashes against the installed dependency.

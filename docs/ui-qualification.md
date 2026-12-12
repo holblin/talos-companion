@@ -72,7 +72,7 @@ buttons, status lights, progress indicators, links and recovery table.
   The full frontend suite passed 26 tests, including independent failed-query
   retries, pending data, logout cache removal, destination navigation and focus
   restoration. Date parsing has a regression test for unknown filenames.
-- `scripts/verify-ui.py` passed 23 Chromium scenarios using synthetic API
+- `delivery/verification/qualification/verify-ui.py` passed 23 Chromium scenarios using synthetic API
   fixtures. These cover five viewport widths (320, 390, 768, 1024, 1440),
   dashboard/empty/sign-in/setup rendering, expanded destination setup,
   independent accounts and recovery-file failures/retries, route focus, setup
@@ -118,7 +118,7 @@ Install Python Playwright and its Chromium browser, build the frontend, and run
 Vite's production preview. Then:
 
 ```powershell
-python scripts/verify-ui.py --url http://127.0.0.1:5175
+python delivery/verification/qualification/verify-ui.py --url http://127.0.0.1:5175
 ```
 
 The verifier intercepts API traffic with synthetic fixtures. It never needs the

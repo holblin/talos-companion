@@ -24,5 +24,10 @@
     "types": ["vite/client"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "delivery/verification/vitest",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }

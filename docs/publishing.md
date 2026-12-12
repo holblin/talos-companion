@@ -13,7 +13,7 @@ tracked-file and Actions-log credential audit; see [the audit record](security-a
 - Version 0.1.0 remains available at digest `sha256:c7d653fbef035575e11a7425a26fb2ce32d270b04a63e90d891d665a57b8fec8`.
 - `.github/workflows/release.yml` can build, test, and package the image without uploading it.
 - Publishing is an explicit manual workflow choice, off by default. Ordinary commits never push images.
-- `scripts/prepare-unraid.ps1` generates a separate template-only repository in `dist/community-apps`.
+- `delivery/operations/unraid/prepare-unraid.ps1` generates a separate template-only repository in `dist/community-apps`.
 - Public templates: [holblin/talos-companion-unraid](https://github.com/holblin/talos-companion-unraid), with Companion and Omni XML, an Omni example configuration and installation guides.
 - Future registry uploads use the saved Docker Hub secret. Public repository availability does not automatically add templates to the Community Apps catalog; its submission/review is separate.
 
@@ -75,7 +75,7 @@ The release workflow creates artifact `unraid-template-repository`. To generate
 the same files locally using PowerShell 7:
 
 ```powershell
-./scripts/prepare-unraid.ps1 -DockerHubNamespace holblin `
+./delivery/operations/unraid/prepare-unraid.ps1 -DockerHubNamespace holblin `
   -TemplateRepository holblin/talos-companion-unraid `
   -OutputDirectory dist/community-apps
 ```

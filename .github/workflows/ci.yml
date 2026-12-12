@@ -20,15 +20,17 @@ jobs:
       - uses: actions/checkout@v7
       - name: Generate and validate template-only repository contents
         shell: pwsh
-        run: ./scripts/prepare-unraid.ps1 -DockerHubNamespace holblin -TemplateRepository holblin/talos-companion-unraid -OutputDirectory dist/community-apps
+        run: ./delivery/operations/unraid/prepare-unraid.ps1 -DockerHubNamespace holblin -TemplateRepository holblin/talos-companion-unraid -OutputDirectory dist/community-apps
       - name: Keep user setup in the app wizard
-        run: node --test tests/docker-interface.mjs
+        run: node --test delivery/verification/http/docker-interface.mjs
       - name: Check owner provisioning shell
-        run: bash -n scripts/home-setup.sh
+        run: bash -n delivery/operations/provision/home-setup.sh
   application:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Check architecture paths and HTTP contracts
+        run: python3 delivery/verification/architecture/check_architecture.py
       - uses: jdx/mise-action@v5
       - run: mise run web:install
       - run: mise run web:check
@@ -49,7 +51,7 @@ jobs:
         run: |
           test "$(docker image inspect talos-companion:ci --format '{{len .RootFS.Layers}}')" = 2
           docker save -o /tmp/companion-image.tar talos-companion:ci
-          python3 scripts/verify_image.py /tmp/companion-image.tar "$VARIANT"
+          python3 delivery/verification/image-check/verify_image.py /tmp/companion-image.tar "$VARIANT"
       - name: Container smoke test
         run: |
           mkdir -p /tmp/companion-data
@@ -108,7 +110,7 @@ jobs:
             -v /tmp/tailscale-api:/data talos-companion:ci \
             --tun=userspace-networking --state=/data/tailscaled.state \
             --statedir=/data --socket=/data/tailscale.sock
-          sudo python3 scripts/verify_tailscale_api.py /tmp/tailscale-api/tailscale.sock
+          sudo python3 delivery/verification/daemon-check/verify_tailscale_api.py /tmp/tailscale-api/tailscale.sock
           docker rm -f tailscale-api
       - uses: actions/upload-artifact@v7.0.2
         if: github.event_name == 'workflow_dispatch'

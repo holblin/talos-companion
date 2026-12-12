@@ -1,0 +1,40 @@
+#![forbid(unsafe_code)]
+
+mod access {
+    pub(crate) mod cloudflare_dns;
+    pub(crate) mod companion_setup;
+    pub(crate) mod connection_agent;
+    pub(crate) mod connections;
+    pub(crate) mod tailscale;
+}
+
+mod identity {
+    pub(crate) mod auth;
+    pub(crate) mod oidc;
+    pub(crate) mod recovery;
+}
+
+mod integration {
+    pub(crate) mod endpoint_checks;
+    pub(crate) mod omni;
+}
+
+mod runtime {
+    pub(crate) mod main;
+    pub(crate) mod model;
+}
+
+mod storage {
+    pub(crate) mod backup;
+    pub(crate) mod backup_format;
+    pub(crate) mod drive;
+    pub(crate) mod network_backup;
+    pub(crate) mod receiver;
+    pub(crate) mod retention;
+    pub(crate) mod settings;
+    pub(crate) mod vault;
+}
+
+fn main() -> anyhow::Result<()> {
+    runtime::main::run()
+}

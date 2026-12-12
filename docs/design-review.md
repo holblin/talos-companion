@@ -40,7 +40,7 @@ That result is separate from the visual and interaction review below.
   column gets twice the flexible width. Mobile retains downloadable file cards.
 - **P2 — Split styling system:** global CSS selectors owned document typography,
   brand details, secrets, and setup progress. App-owned CSS was deleted and
-  replaced with `style()` macros in `web/src/layout.ts`, applied explicitly to
+  replaced with `style()` macros in `web/src/client/components/layout/index.ts`, applied explicitly to
   native elements through `documentClass()`. S2's own `page.css` remains the
   standard package reset. Setup progress has an explicit current-step style;
   programmatic heading focus does not draw a decorative box.
@@ -77,17 +77,17 @@ cross-browser and assistive-technology checks would strengthen the evidence.
 - [Desktop comparison](assets/desktop-before-after.mp4)
 - [Mobile comparison](assets/mobile-before-after.mp4)
 
-`scripts/capture-ui.py` needs Python Playwright with Chromium installed.
-`scripts/compose-ui-video.py` needs Pillow and FFmpeg. The capture defaults to
+`delivery/verification/capture/capture-ui.py` needs Python Playwright with Chromium installed.
+`delivery/verification/video/compose-ui-video.py` needs Pillow and FFmpeg. The capture defaults to
 port 5174; use `--url` for a production preview on another port. Keep the initial
 recording before changing the source, then record the final production preview:
 
 ```powershell
-python scripts/capture-ui.py before --url http://127.0.0.1:5174
+python delivery/verification/capture/capture-ui.py before --url http://127.0.0.1:5174
 # Implement changes, build the web app, then run its Vite preview on port 5175.
-python scripts/capture-ui.py after --url http://127.0.0.1:5175
-python scripts/capture-ui.py after --url http://127.0.0.1:5175 --check
-python scripts/compose-ui-video.py --ffmpeg ffmpeg
+python delivery/verification/capture/capture-ui.py after --url http://127.0.0.1:5175
+python delivery/verification/capture/capture-ui.py after --url http://127.0.0.1:5175 --check
+python delivery/verification/video/compose-ui-video.py --ffmpeg ffmpeg
 ```
 
 The scripts write raw recordings, screenshots, browser-check JSON, and composite

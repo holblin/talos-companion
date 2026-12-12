@@ -24,8 +24,8 @@ export default mergeConfig(
     test: {
       server: { deps: { inline: [/@react-spectrum\/s2/] } },
       environment: "jsdom",
-      setupFiles: ["./tests/setup.ts"],
-      include: ["tests/**/*.test.tsx"],
+      setupFiles: ["./delivery/verification/vitest/setup.ts"],
+      include: ["delivery/verification/vitest/**/*.test.tsx"],
       environmentOptions: { jsdom: { url: "http://localhost/" } },
       testTimeout: 15_000,
     },

@@ -25,7 +25,7 @@ run = "npm run build"
 run = "cargo run"
 
 [tasks.test]
-run = ["cargo test --all-targets --locked", "cargo build --locked", "node --test tests/omni-bootstrap.mjs tests/accounts.mjs tests/docker-interface.mjs tests/network-backup.mjs tests/integration.mjs tests/streaming.mjs tests/recovery.mjs tests/connections.mjs tests/companion-setup.mjs tests/public-urls.mjs"]
+run = ["cargo test --all-targets --locked", "cargo build --locked", "node --test delivery/verification/http/omni-bootstrap.mjs delivery/verification/http/accounts.mjs delivery/verification/http/docker-interface.mjs delivery/verification/http/network-backup.mjs delivery/verification/http/integration.mjs delivery/verification/http/streaming.mjs delivery/verification/http/recovery.mjs delivery/verification/http/connections.mjs delivery/verification/http/companion-setup.mjs delivery/verification/http/public-urls.mjs"]
 
 [tasks."web:check"]
 dir = "web"
