@@ -1,5 +1,11 @@
 # Companion access and Omni configuration
 
+## Opening Companion over HTTP
+
+After an HTTPS issuer is active, browsers cannot return its Secure session cookie over HTTP. Companion offers the primary HTTPS link before asking for credentials. Select a familiar address and check the hostname and certificate before signing in. Links reopen the same application page without forwarding query parameters or fragments. Restart any interrupted Omni login from Omni.
+
+Under **Companion access → Public URLs**, select **Show this address to everyone on the HTTP sign-in page** for each verified alternative you want listed. Anyone who can reach the public status endpoint can see these hostnames. Leave private addresses unchecked. Sharing does not change the issuer. An HTTP-only installation retains sign-in with an unencrypted connection warning.
+
 Companion has two separate menu items:
 
 - **Companion access** adds and checks Local HTTPS, Tailscale and Cloudflare independently.

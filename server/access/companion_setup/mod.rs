@@ -287,6 +287,7 @@ pub async fn accesses(State(app): State<App>, headers: HeaderMap) -> Result<Json
             accesses.push(connections::AccessMethod {
                 integration,
                 verified_at: 0,
+                show_on_sign_in: false,
                 local_dns_pending: false,
             });
         }
@@ -368,6 +369,11 @@ pub async fn save_access(
     if input.profile == Profile::Lan {
         integration.s3_endpoint = integration.companion_url.clone();
     }
+    let show_on_sign_in = saved.accesses.iter().any(|a| {
+        a.show_on_sign_in
+            && a.integration.profile == input.profile
+            && a.integration.companion_url == integration.companion_url
+    });
     saved.accesses.retain(|a| {
         a.integration.profile != input.profile
             || a.integration.companion_url != integration.companion_url
@@ -375,6 +381,7 @@ pub async fn save_access(
     saved.accesses.push(connections::AccessMethod {
         integration: integration.clone(),
         verified_at: now(),
+        show_on_sign_in,
         local_dns_pending,
     });
     connections::private_directory(&connections::root())?;
@@ -383,6 +390,42 @@ pub async fn save_access(
         json!({"ok":true,"integration":integration,"active_issuer":app.issuer(),"local_dns_pending":local_dns_pending}),
     ))
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Visibility {
+    companion_url: String,
+    profile: Profile,
+    show_on_sign_in: bool,
+}
+
+pub async fn visibility(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Json(input): Json<Visibility>,
+) -> Result<Json<Value>> {
+    auth::csrf(&app, &headers)?;
+    auth::admin(&app, &headers).await?;
+    let _serial = app.backup_lock.lock().await;
+    let mut saved = connections::settings();
+    let entry = saved
+        .accesses
+        .iter_mut()
+        .find(|a| {
+            a.integration.profile == input.profile
+                && a.integration.companion_url == input.companion_url
+        })
+        .ok_or_else(|| bad("Refresh the saved Companion addresses."))?;
+    if input.show_on_sign_in {
+        https(&input.companion_url)?;
+        if entry.verified_at == 0 || saved.removed_urls.contains(&input.companion_url) {
+            return Err(bad("Verify this HTTPS address before sharing it."));
+        }
+    }
+    entry.show_on_sign_in = input.show_on_sign_in;
+    connections::write_json(&connections::settings_path(), &saved)?;
+    Ok(Json(json!({"ok":true})))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RemoveAccess {

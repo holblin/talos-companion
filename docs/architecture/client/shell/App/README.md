@@ -9,13 +9,18 @@ Gate setup on initialization and admin queries on the signed-in role. Coordinate
 ```mermaid
 flowchart TD
     n0["Status"] --> n1["Setup wizard"]
-    n0 --> n2["Session lookup"] --> n3["Sign in"]
+    n0 --> n2["Session lookup"] --> Gate{HTTP with HTTPS required?}
+    Gate -->|Yes| Links[Choose a shared HTTPS origin]
+    Gate -->|No| n3["Sign in"]
+    n3 --> Cookie[Confirm current account via session lookup]
     n2 --> n4["Member actions"]
     n2 --> n5["Admin queries"] --> n6["Feature pages"]
     n3 --> n7["Owner recovery"]
 ```
 
 Overview summarizes [recovery evidence](../../backups/RecoveryEvidence/README.md). Backups exposes the full report and [printable recovery plan](../../setup/RecoveryPlan/README.md). Omni configuration shows [recovery checks](../../access/OmniMilestones/README.md). These views require administrator access. Sign-out clears administrator query data.
+
+On HTTP show a warning. Replace both credential and recovery forms when the issuer requires secure cookies. Links preserve only the known application route and drop query strings and fragments. Never navigate automatically. A successful login must resolve the same account through `/api/me` before opening admin queries or resuming authorization.
 
 ## Implementation
 

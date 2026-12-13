@@ -32,6 +32,7 @@ import { ButtonGroup } from "@react-spectrum/s2/ButtonGroup";
 export type AccessMethod = {
   integration: Integration;
   verified_at: number;
+  show_on_sign_in?: boolean;
   local_dns_pending?: boolean;
 };
 export type AccessCatalog = {

@@ -15,7 +15,11 @@ flowchart TD
     n2 --> n7["Confirm replacement and reverify"] --> n3["Change issuer"]
     n2 --> n4["Forget URL"]
     n2 --> n5["Disconnect provider"]
+    n2 --> Share[Show or hide a verified alternate sign-in link]
+    Share --> Status[Refresh access catalog and public status]
 ```
+
+Only an explicit sharing selection exposes an alternate address before login. The control changes visibility without migrating the issuer or authorizing a provider.
 
 ## Implementation
 

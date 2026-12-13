@@ -45,6 +45,7 @@ mod access_tests {
                 ..Default::default()
             },
             verified_at: 1,
+            show_on_sign_in: false,
             local_dns_pending: false,
         };
         let origin = access.integration.companion_url.clone();

@@ -151,8 +151,35 @@ pub fn make_user(input: Account) -> Result<User> {
     })
 }
 pub async fn status(State(app): State<App>) -> Json<Value> {
+    let initialized = app.store.read().await.is_some();
+    let issuer = app.issuer();
+    let mut urls = Vec::new();
+    let mut add = |value: &str| {
+        if let Ok(url) = crate::integration::endpoint_checks::origin(value)
+            && url.scheme() == "https"
+        {
+            let origin = url.origin().ascii_serialization();
+            if !urls.contains(&origin) {
+                urls.push(origin);
+            }
+        }
+    };
+    if initialized {
+        add(&issuer);
+        let saved = crate::access::connections::settings();
+        for access in saved.accesses {
+            let value = &access.integration.companion_url;
+            if access.show_on_sign_in
+                && access.verified_at > 0
+                && !saved.removed_urls.contains(value)
+            {
+                add(value);
+            }
+        }
+    }
     Json(
-        json!({"initialized":app.store.read().await.is_some(),"version":env!("CARGO_PKG_VERSION")}),
+        json!({"initialized":initialized,"version":env!("CARGO_PKG_VERSION"),
+        "https_required":initialized && issuer.starts_with("https:"),"sign_in_urls":urls}),
     )
 }
 #[derive(Deserialize)]

@@ -113,6 +113,10 @@ fn router(app: App) -> Router {
                 .delete(companion_setup::remove_access),
         )
         .route(
+            "/api/companion/access/visibility",
+            post(companion_setup::visibility),
+        )
+        .route(
             "/api/companion/access/health",
             post(companion_setup::health),
         )

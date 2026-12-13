@@ -13,7 +13,7 @@ flowchart TD
     n3 --> n4["Verify access"]
     n1 --> n4
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
-    Address[Omni HTTPS address] --> Fetch[Fetch leaf certificate]
+    Address[Omni HTTPS address] --> Fetch[Identify supplied root CA or self-signed server certificate]
     Fetch --> Compare{Owner verified SHA-256?}
     Compare -->|Yes| Field[Public trust certificate]
     Compare -->|No| Discard[Discard preview]

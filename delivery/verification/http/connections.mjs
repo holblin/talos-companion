@@ -39,6 +39,7 @@ test('guided connections require admin/CSRF, bind jobs, and check receiver ident
       const locate=(address,certificate)=>request(port,'/api/omni/location',{cookie,body:{address,certificate}});
       const preview=await (await inspect(address+'/login?discard=1')).json();
       assert.equal(preview.origin,address);
+      assert.equal(preview.is_ca,false);
       assert.equal(preview.fingerprint,new X509Certificate(cert).fingerprint256.replaceAll(':',''));
       assert.equal(preview.certificate.trim(),cert.toString().replaceAll('\r','').trim());
       assert.equal(hits,0);
@@ -47,6 +48,25 @@ test('guided connections require admin/CSRF, bind jobs, and check receiver ident
       assert.equal((await locate(address,preview.certificate)).status,200);
       assert.equal(hits,1);
     } finally {await new Promise(resolve=>tls.close(resolve));}
+    // Unraid presents a private CA after the leaf. Only the CA verifies that leaf.
+    const rootKey=join(data,'root.key'), rootCert=join(data,'root.crt'), csr=join(data,'tls.csr'), extensions=join(data,'tls.ext');
+    const openssl=(...args)=>execFileSync('openssl',args,{stdio:'pipe'});
+    openssl('req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=Test Root','-addext','basicConstraints=critical,CA:TRUE','-keyout',rootKey,'-out',rootCert);
+    openssl('req','-new','-key',keyPath,'-subj','/CN=Omni','-out',csr);
+    await writeFile(extensions,'subjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\n');
+    openssl('x509','-req','-in',csr,'-CA',rootCert,'-CAkey',rootKey,'-CAcreateserial','-days','1','-extfile',extensions,'-out',certPath);
+    const root=await readFile(rootCert), leaf=await readFile(certPath);
+    const chained=httpsServer({key:await readFile(keyPath),cert:Buffer.concat([leaf,root])},(_,res)=>res.end('Omni'));
+    await new Promise(resolve=>chained.listen(0,'127.0.0.1',resolve));
+    try {
+      const address='https://127.0.0.1:'+chained.address().port;
+      const preview=await(await inspect(address)).json();
+      assert.equal(preview.is_ca,true);
+      assert.equal(preview.fingerprint,new X509Certificate(root).fingerprint256.replaceAll(':',''));
+      assert.equal((await request(port,'/api/omni/location',{cookie,body:{address,certificate:preview.certificate}})).status,200);
+      chained.setSecureContext({key:await readFile(keyPath),cert:leaf});
+      assert.equal((await inspect(address)).status,400,'no root supplied, never offer a CA-signed leaf');
+    } finally {await new Promise(resolve=>chained.close(resolve));}
     const connect=(body)=>request(port,'/api/omni/connection',{cookie,body});
     assert.equal((await request(port,'/api/omni/connection')).status,401);
     assert.equal((await connect({profile:'tailscale'})).status,400);

@@ -12,7 +12,11 @@ flowchart TD
     n3["Candidate URL"] --> n4["Verify instance"] --> n5["Saved access"]
     n5 --> n6["Reverify and activate"] --> n7["Persist integration"] --> n8["Publish issuer"]
     n5 --> n9["Removal safety check"] --> n10["Provider cleanup"]
+    n5 --> Share{Administrator opts in?}
+    Share -->|Verified HTTPS only| Visible[Include origin in public status]
 ```
+
+Sharing is a separate administrator action protected by CSRF checks. Match the saved profile and exact Companion URL. New and legacy entries default to private. Rechecking the same entry preserves the preference. Failed verification hides the link until verified again. The current HTTPS issuer is always public.
 
 ## Implementation
 
@@ -26,6 +30,7 @@ flowchart TD
 - `POST /api/companion/access`
 - `DELETE /api/companion/access`
 - `POST /api/companion/access/health`
+- `POST /api/companion/access/visibility`
 - `POST /api/companion/local`
 - `GET /api/companion/ca`
 - `POST /api/companion/check`

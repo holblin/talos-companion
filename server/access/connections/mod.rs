@@ -134,6 +134,8 @@ pub struct AccessMethod {
     pub verified_at: u64,
     #[serde(default)]
     pub local_dns_pending: bool,
+    #[serde(default)]
+    pub show_on_sign_in: bool,
 }
 pub fn provider_path(profile: &Profile) -> PathBuf {
     private_dir().join(match profile {
@@ -450,24 +452,52 @@ pub struct Inspect {
     address: String,
 }
 
-// Capture only the leaf and abort the handshake. This client must never
+// Preview a self-issued trust anchor and abort the handshake. This client must never
 // authenticate a connection or send HTTP to the unverified peer.
 #[derive(Debug, Default)]
-struct Preview(std::sync::OnceLock<Vec<u8>>);
+struct Preview(std::sync::OnceLock<Option<(Vec<u8>, bool)>>);
 
 use tokio_rustls::rustls::{self, client::danger, pki_types};
 impl danger::ServerCertVerifier for Preview {
     fn verify_server_cert(
         &self,
         leaf: &pki_types::CertificateDer<'_>,
-        _: &[pki_types::CertificateDer<'_>],
-        _: &pki_types::ServerName<'_>,
+        chain: &[pki_types::CertificateDer<'_>],
+        name: &pki_types::ServerName<'_>,
         _: &[u8],
-        _: pki_types::UnixTime,
+        now: pki_types::UnixTime,
     ) -> std::result::Result<danger::ServerCertVerified, rustls::Error> {
-        if leaf.len() <= 24000 {
-            let _ = self.0.set(leaf.to_vec());
-        }
+        let candidate = std::iter::once(leaf)
+            .chain(chain.iter().rev())
+            .take(10)
+            .find_map(|cert| {
+                if cert.len() > 24000 {
+                    return None;
+                }
+                let (_, parsed) = x509_parser::parse_x509_certificate(cert).ok()?;
+                let is_ca = cert != leaf;
+                if parsed.subject() != parsed.issuer()
+                    || (is_ca && !parsed.is_ca())
+                    || !parsed.validity().is_valid()
+                {
+                    return None;
+                }
+                // Check the chain and SAN against this candidate only. This proves
+                // compatibility, not authenticity. The owner must verify its fingerprint.
+                let mut roots = rustls::RootCertStore::empty();
+                roots.add(cert.clone()).ok()?;
+                let verifier = rustls::client::WebPkiServerVerifier::builder_with_provider(
+                    roots.into(),
+                    rustls::crypto::ring::default_provider().into(),
+                )
+                .build()
+                .ok()?;
+                verifier
+                    .verify_server_cert(leaf, chain, name, &[], now)
+                    .ok()?;
+                Some((cert.to_vec(), is_ca))
+            });
+        let _ = self.0.set(candidate);
         Err(rustls::Error::General("Certificate preview only".into()))
     }
     fn verify_tls12_signature(
@@ -537,7 +567,7 @@ pub async fn inspect_certificate(
     })
     .await
     .map_err(|_| failed())??;
-    let der = preview.0.get().ok_or_else(failed)?;
+    let (der,is_ca) = preview.0.get().ok_or_else(failed)?.as_ref().ok_or_else(||bad("Omni did not present a usable trust certificate for this address. Check the hostname and expiry, or select the public root CA file from the Omni host."))?;
     let body = STANDARD.encode(der);
     let lines = (0..body.len())
         .step_by(64)
@@ -547,7 +577,7 @@ pub async fn inspect_certificate(
     let certificate = format!("-----BEGIN CERTIFICATE-----\n{lines}\n-----END CERTIFICATE-----\n");
     let fingerprint = hex::encode_upper(Sha256::digest(der));
     Ok(Json(
-        json!({ "origin": origin, "certificate": certificate, "fingerprint": fingerprint }),
+        json!({ "origin": origin, "certificate": certificate, "fingerprint": fingerprint, "is_ca":is_ca }),
     ))
 }
 

@@ -11,7 +11,12 @@ flowchart TD
     n0["Setup token"] --> n1["First administrator"] --> n2["Store"]
     n3["Login"] --> n4["Verify password"] --> n5["Session cookie"] --> n6["Current user"] --> n7["Admin gate"]
     n7 --> n8["Account changes"] --> n2
+    Issuer[HTTPS issuer] --> Status[Public status]
+    Shared[Verified shared HTTPS origins] --> Status
+    Status --> Choice[HTTP sign-in warning]
 ```
+
+For initialized installations, `GET /api/status` returns `https_required` according to the issuer's Secure cookie policy. The public `sign_in_urls` list starts with the HTTPS issuer when present. Append only verified HTTPS Companion origins explicitly shared by an administrator. Deduplicate origins and exclude removed addresses, credentials, paths and other integration fields. Before setup the list is empty.
 
 ## Implementation
 

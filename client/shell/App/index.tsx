@@ -261,7 +261,12 @@ export default function App() {
   const status = useQuery({
     queryKey: ["status"],
     queryFn: () =>
-      api<{ initialized: boolean; version: string }>("/api/status"),
+      api<{
+        initialized: boolean;
+        version: string;
+        https_required?: boolean;
+        sign_in_urls?: string[];
+      }>("/api/status"),
   });
   const initialized = status.data?.initialized ?? null;
   const runningVersion = status.data?.version ?? "unavailable";
@@ -290,6 +295,7 @@ export default function App() {
       ...status.data,
       initialized: value,
     });
+    void status.refetch();
   }
   const overviewQuery = useQuery({
     queryKey: ["admin", user?.id, "overview"],
@@ -425,6 +431,16 @@ export default function App() {
       </Suspense>
     );
 
+  const http = window.location.protocol === "http:";
+  const requiresHttps = http && status.data?.https_required === true;
+  const origins = http
+    ? (status.data?.sign_in_urls ?? []).filter(
+        (origin) =>
+          URL.canParse(origin) &&
+          origin.startsWith("https://") &&
+          new URL(origin).origin === origin,
+      )
+    : [];
   if (!user)
     return (
       <div className={classes("welcome")}>
@@ -457,18 +473,50 @@ export default function App() {
               ref={signInHeading}
               tabIndex={-1}
             >
-              {recovering
-                ? "Recover administrator access"
-                : "Sign in to your companion"}
+              {requiresHttps
+                ? "Open Companion over HTTPS"
+                : recovering
+                  ? "Recover administrator access"
+                  : "Sign in to your companion"}
             </h2>
             <p className={documentClass("p", layout.subtitle)}>
-              {recovering
-                ? "Reset your administrator password using a recovery code."
-                : "Use your companion account to continue."}
+              {requiresHttps
+                ? "This HTTP address can’t keep you signed in. Choose an HTTPS address you recognize to continue."
+                : recovering
+                  ? "Reset your administrator password using a recovery code."
+                  : "Use your companion account to continue."}
             </p>
             <p className={classes("footnote")}>Version {runningVersion}</p>
             {messages}
-            {!recovering ? (
+            {http && (
+              <section aria-label="Connection security">
+                {!requiresHttps && (
+                  <p className={documentClass("p")} role="status">
+                    This HTTP connection is unencrypted. Use HTTPS before
+                    entering passwords or recovery codes.
+                  </p>
+                )}
+                {origins.map((origin, index) => (
+                  <p key={origin} className={documentClass("p")}>
+                    {requiresHttps && index === 0
+                      ? "Primary address"
+                      : "Alternative HTTPS address"}
+                    <br />
+                    <Link href={origin + destinations[view]} rel="noreferrer">
+                      {origin}
+                    </Link>
+                  </p>
+                ))}
+                {requiresHttps && (
+                  <p className={documentClass("p")}>
+                    If a link is unreachable, connect to your home network or
+                    VPN and use a trusted HTTPS address. Don’t bypass
+                    certificate warnings.
+                  </p>
+                )}
+              </section>
+            )}
+            {requiresHttps ? null : !recovering ? (
               <>
                 <fieldset className={documentClass("fieldset")} disabled={busy}>
                   <Form
@@ -476,7 +524,23 @@ export default function App() {
                     onSubmit={(e) => {
                       const data = fields(e);
                       void work(async () => {
-                        const u = await api<User>("/api/login", data);
+                        const login = await api<User>("/api/login", data);
+                        const u = await api<User>("/api/me").catch(
+                          (error: unknown) => {
+                            if (
+                              error instanceof ApiError &&
+                              error.status === 401
+                            )
+                              throw new Error(
+                                "Your browser didn’t keep the session. Check that cookies are enabled and open Companion over HTTPS.",
+                              );
+                            throw error;
+                          },
+                        );
+                        if (u.id !== login.id)
+                          throw new Error(
+                            "Your session changed. Reload Companion and sign in again.",
+                          );
                         const next = new URLSearchParams(location.search).get(
                           "next",
                         );

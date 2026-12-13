@@ -29,6 +29,7 @@ import {
 
 export type Profile = "lan" | "cloudflare" | "tailscale";
 type CertificatePreview = {
+  is_ca: boolean;
   origin: string;
   fingerprint: string;
   certificate: string;
@@ -634,9 +635,9 @@ export default function SetupFlow({
             styles={style({ width: "full", marginY: 12 })}
           />
           <p className={documentClass("p")}>
-            For self-signed HTTPS, fetch the certificate from Omni. For a
-            private certificate authority, select or paste its public root
-            certificate. Leave this blank for publicly trusted HTTPS.
+            For private HTTPS, fetch the certificate chain from Omni or select
+            the public root certificate from its host. Leave this blank for
+            publicly trusted HTTPS.
           </p>
           <Button
             variant="secondary"
@@ -658,9 +659,10 @@ export default function SetupFlow({
           {preview && (
             <div className={classes("recovery-box")}>
               <p className={documentClass("p")}>
-                Compare this SHA-256 fingerprint with the certificate on the
-                Omni host through a trusted connection. Only use it if they
-                match.
+                {preview.is_ca
+                  ? "Omni supplied a root CA. Compare this SHA-256 fingerprint with the root CA on the Omni host. Trusting it also trusts other certificates it signs."
+                  : "Compare this SHA-256 fingerprint with the self-signed server certificate on the Omni host."}{" "}
+                Use a trusted connection and proceed only if they match.
               </p>
               <p className={documentClass("p")}>{preview.origin}</p>
               <code className={style({ overflowWrap: "anywhere" })}>

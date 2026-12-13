@@ -27,6 +27,16 @@ test('provider cleanup is explicit, admin-only, request-bound and preserves addr
     assert.equal((await request(port, '/api/setup', { setup: true, body: { name: 'Cleanup Test', email: 'cleanup@example.test', password: 'initial cleanup password', backup_passphrase_confirmation: passphrase } })).status, 200);
     const cookie = await login(port, 'cleanup@example.test', 'initial cleanup password');
     await seed();
+    const visibility='/api/companion/access/visibility';
+    const share={profile:tail.profile,companion_url:tail.companion_url,show_on_sign_in:true};
+    const status=async()=> (await request(port,'/api/status')).json();
+    assert.deepEqual((await status()).sign_in_urls,[]);
+    assert.equal((await request(port,visibility,{body:share})).status,401);
+    assert.equal((await request(port,visibility,{cookie,body:{...share,companion_url:'https://unknown.test'}})).status,400);
+    assert.equal((await request(port,visibility,{cookie,body:share})).status,200);
+    assert.deepEqual((await status()).sign_in_urls,[tail.companion_url]);
+    assert.equal((await request(port,visibility,{cookie,body:{...share,show_on_sign_in:false}})).status,200);
+    assert.deepEqual((await status()).sign_in_urls,[]);
     const remove = (body, extra = {}) => request(port, '/api/companion/access', { method: 'DELETE', cookie, body, ...extra });
     assert.equal((await remove({ ...cloud, cleanup_provider: true }, { cookie: undefined })).status, 422, 'strict request schema rejects unrelated fields');
     const body = { profile: cloud.profile, companion_url: cloud.companion_url };

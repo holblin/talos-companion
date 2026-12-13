@@ -43,6 +43,7 @@ export default function PublicUrls({
     enabled: catalog.accesses.length > 0,
   });
   async function refresh() {
+    await client.invalidateQueries({ queryKey: ["status"] });
     await client.invalidateQueries({ queryKey: ["companion-access"] });
     await client.invalidateQueries({ queryKey: ["public-url-health"] });
     await client.invalidateQueries({ queryKey: ["admin"] });
@@ -170,6 +171,33 @@ export default function PublicUrls({
             </p>
             {result?.message && (
               <p className={documentClass("p")}>{result.message}</p>
+            )}
+            {active ? (
+              <p className={documentClass("p")}>
+                The primary HTTPS address is always visible before sign-in.
+              </p>
+            ) : (
+              (access.verified_at > 0 || access.show_on_sign_in) && (
+                <Checkbox
+                  isSelected={access.show_on_sign_in ?? false}
+                  isDisabled={busy}
+                  onChange={(selected) => {
+                    void work(async () => {
+                      await api("/api/companion/access/visibility", {
+                        profile: integration.profile,
+                        companion_url: integration.companion_url,
+                        show_on_sign_in: selected,
+                      });
+                      await client.invalidateQueries({
+                        queryKey: ["companion-access"],
+                      });
+                      await client.invalidateQueries({ queryKey: ["status"] });
+                    });
+                  }}
+                >
+                  Show this address to everyone on the HTTP sign-in page
+                </Checkbox>
+              )
             )}
             {canMigrate && (
               <Checkbox

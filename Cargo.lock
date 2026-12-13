@@ -3557,7 +3557,7 @@ dependencies = [
 
 [[package]]
 name = "talos-companion"
-version = "0.3.19"
+version = "0.3.20"
 dependencies = [
  "age",
  "anyhow",
@@ -3595,6 +3595,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "x509-parser",
 ]
 
 [[package]]

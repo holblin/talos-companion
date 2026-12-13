@@ -673,6 +673,29 @@ it("keeps manual Cloudflare domain entry under Advanced and displays actionable 
   });
 });
 
+it("publishes an alternate address only through the separate sharing control", async () => {
+  accesses = [
+    { integration: local, verified_at: 100 },
+    { integration: cloud, verified_at: 100 },
+  ];
+  issuer = local.companion_url;
+  const events = userEvent.setup();
+  mount();
+  const share = await screen.findByRole<HTMLInputElement>("checkbox", {
+    name: /Show this address to everyone/,
+  });
+  expect(share.checked).toBe(false);
+  await events.click(share);
+  await waitFor(() => {
+    expect(
+      posted.find((p) => p.path === "/api/companion/access/visibility")?.body,
+    ).toEqual({
+      profile: "cloudflare",
+      companion_url: cloud.companion_url,
+      show_on_sign_in: true,
+    });
+  });
+});
 it("proposes the browser URL and verifies consent before migrating a saved public URL", async () => {
   accesses = [
     { integration: local, verified_at: 100 },
@@ -689,7 +712,9 @@ it("proposes the browser URL and verifies consent before migrating a saved publi
     name: "Migrate public URL",
   });
   expect(migrate.disabled).toBe(true);
-  await events.click(within(address).getByRole("checkbox"));
+  await events.click(
+    within(address).getByRole("checkbox", { name: /I tested this URL/ }),
+  );
   await events.click(screen.getByRole("button", { name: "Check saved URLs" }));
   const rechecked = await within(address).findByRole<HTMLButtonElement>(
     "button",
@@ -698,7 +723,9 @@ it("proposes the browser URL and verifies consent before migrating a saved publi
     },
   );
   expect(rechecked.disabled).toBe(true);
-  await events.click(within(address).getByRole("checkbox"));
+  await events.click(
+    within(address).getByRole("checkbox", { name: /I tested this URL/ }),
+  );
   await events.click(rechecked);
   await waitFor(() => {
     expect(issuer).toBe(cloud.companion_url);

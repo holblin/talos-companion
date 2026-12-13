@@ -34,6 +34,8 @@ const overview = {
 const backups = [{ name: "test-recovery.tcb", bytes: 1024 }];
 let initialized = false;
 let authenticated = false;
+let signInUrls: string[] = [];
+let keepSession = true;
 let requests: { path: string; body: unknown }[] = [];
 let router = createAppRouter(createMemoryHistory({ initialEntries: ["/"] }));
 
@@ -42,6 +44,8 @@ beforeEach(() => {
   queryClient.clear();
   initialized = false;
   authenticated = false;
+  signInUrls = [];
+  keepSession = true;
   requests = [];
   vi.stubGlobal(
     "fetch",
@@ -53,12 +57,17 @@ beforeEach(() => {
       let value: unknown;
       let status = 200;
       if (path === "/api/status")
-        value = { initialized, version: "0.3.16-server" };
+        value = {
+          initialized,
+          version: "0.3.16-server",
+          https_required: signInUrls.length > 0,
+          sign_in_urls: signInUrls,
+        };
       else if (path === "/api/me") {
         value = authenticated ? user : { error: "Sign in required" };
         status = authenticated ? 200 : 401;
       } else if (path === "/api/login") {
-        authenticated = true;
+        authenticated = keepSession;
         value = user;
       } else if (path === "/api/logout") {
         authenticated = false;
@@ -115,6 +124,53 @@ function mount() {
 }
 
 describe("Spectrum frontend workflows", () => {
+  it("offers HTTPS routes without forwarding query data or showing credentials", async () => {
+    initialized = true;
+    signInUrls = [
+      "https://main.example.test",
+      "https://lan.example.test:8443",
+      "http://example.test",
+      "https://user@example.test",
+    ];
+    router = createAppRouter(
+      createMemoryHistory({
+        initialEntries: ["/omni-configuration?next=discard#private"],
+      }),
+    );
+    mount();
+    await screen.findByRole("heading", { name: "Open Companion over HTTPS" });
+    expect(screen.queryByLabelText(/^Password/)).toBeNull();
+    expect(screen.queryByText(/Forgot the administrator password/)).toBeNull();
+    expect(
+      screen.getAllByRole("link").map((l) => l.getAttribute("href")),
+    ).toEqual([
+      "https://main.example.test/omni-configuration",
+      "https://lan.example.test:8443/omni-configuration",
+    ]);
+    expect(requests.some((r) => r.path === "/api/login")).toBe(false);
+  });
+  it("keeps the dashboard closed when the session cookie was rejected", async () => {
+    initialized = true;
+    keepSession = false;
+    const events = userEvent.setup();
+    mount();
+    await events.type(
+      await screen.findByLabelText(/Email address/),
+      user.email,
+    );
+    await events.type(screen.getByLabelText(/^Password/), "test-only-password");
+    await events.click(screen.getByRole("button", { name: "Sign in →" }));
+    await screen.findByText(/browser didn’t keep the session/);
+    await events.click(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => {
+      expect(screen.queryByText(/browser didn’t keep the session/)).toBeNull();
+    });
+    expect(
+      requests.some(
+        (r) => r.path === "/api/overview" || r.path === "/api/backups",
+      ),
+    ).toBe(false);
+  });
   it.each([
     [false, false],
     [true, false],

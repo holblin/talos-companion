@@ -36,6 +36,7 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/companion/access` | `companion_setup::save_access` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
 | `DELETE` | `/api/companion/access` | `companion_setup::remove_access` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
 | `POST` | `/api/companion/access/health` | `companion_setup::health` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
+| `POST` | `/api/companion/access/visibility` | `companion_setup::visibility` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
 | `POST` | `/api/companion/local` | `companion_setup::prepare` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
 | `GET` | `/api/companion/ca` | `companion_setup::ca` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
 | `POST` | `/api/companion/check` | `companion_setup::check` | [HTTPS access and issuer selection](access/companion_setup/README.md) |
