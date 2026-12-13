@@ -13,7 +13,15 @@ flowchart TD
     n3 --> n4["Verify access"]
     n1 --> n4
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
+    Address[Omni HTTPS address] --> Fetch[Fetch leaf certificate]
+    Fetch --> Compare{Owner verified SHA-256?}
+    Compare -->|Yes| Field[Public trust certificate]
+    Compare -->|No| Discard[Discard preview]
+    File[Select or paste public PEM] --> Field
+    Field --> Continue[Verify location before saving]
 ```
+
+For existing Omni, display the certificate field alongside the address. A pending fingerprint comparison blocks Continue. Changing the address clears the draft and preview. A local file must contain one public PEM certificate of at most 32 KiB. Reject private keys before submission. See the [owner procedure](../../../../omni.md).
 
 ## Implementation
 

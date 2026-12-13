@@ -444,6 +444,113 @@ pub fn normalize_address(value: &str) -> anyhow::Result<String> {
     );
     Ok(url.origin().ascii_serialization())
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Inspect {
+    address: String,
+}
+
+// Capture only the leaf and abort the handshake. This client must never
+// authenticate a connection or send HTTP to the unverified peer.
+#[derive(Debug, Default)]
+struct Preview(std::sync::OnceLock<Vec<u8>>);
+
+use tokio_rustls::rustls::{self, client::danger, pki_types};
+impl danger::ServerCertVerifier for Preview {
+    fn verify_server_cert(
+        &self,
+        leaf: &pki_types::CertificateDer<'_>,
+        _: &[pki_types::CertificateDer<'_>],
+        _: &pki_types::ServerName<'_>,
+        _: &[u8],
+        _: pki_types::UnixTime,
+    ) -> std::result::Result<danger::ServerCertVerified, rustls::Error> {
+        if leaf.len() <= 24000 {
+            let _ = self.0.set(leaf.to_vec());
+        }
+        Err(rustls::Error::General("Certificate preview only".into()))
+    }
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &pki_types::CertificateDer<'_>,
+        _: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<danger::HandshakeSignatureValid, rustls::Error> {
+        Err(rustls::Error::General("Certificate preview only".into()))
+    }
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &pki_types::CertificateDer<'_>,
+        sig: &rustls::DigitallySignedStruct,
+    ) -> std::result::Result<danger::HandshakeSignatureValid, rustls::Error> {
+        self.verify_tls12_signature(message, cert, sig)
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::ring::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+pub async fn inspect_certificate(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Json(input): Json<Inspect>,
+) -> Result<Json<Value>> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha256};
+    use std::sync::Arc;
+    auth::csrf(&app, &headers)?;
+    auth::admin(&app, &headers).await?;
+    let invalid = || bad("Enter an HTTPS Omni address to fetch its certificate.");
+    let origin = normalize_address(&input.address).map_err(|_| invalid())?;
+    let url = url::Url::parse(&origin).map_err(|_| invalid())?;
+    if url.scheme() != "https" {
+        return Err(invalid());
+    }
+    let host = url.host_str().ok_or_else(invalid)?.trim_matches(['[', ']']);
+    let name = pki_types::ServerName::try_from(host.to_owned()).map_err(|_| invalid())?;
+    let port = url.port_or_known_default().ok_or_else(invalid)?;
+    let preview = Arc::new(Preview::default());
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::ring::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(anyhow::Error::from)?
+    .dangerous()
+    .with_custom_certificate_verifier(preview.clone())
+    .with_no_client_auth();
+    let failed = || {
+        bad(
+            "Could not fetch Omni’s certificate. Check the HTTPS host and port or select a public PEM file.",
+        )
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(8), async {
+        let stream = tokio::net::TcpStream::connect((host, port))
+            .await
+            .map_err(|_| failed())?;
+        let _ = tokio_rustls::TlsConnector::from(Arc::new(config))
+            .connect(name, stream)
+            .await;
+        Ok::<_, crate::runtime::model::Error>(())
+    })
+    .await
+    .map_err(|_| failed())??;
+    let der = preview.0.get().ok_or_else(failed)?;
+    let body = STANDARD.encode(der);
+    let lines = (0..body.len())
+        .step_by(64)
+        .map(|i| &body[i..(i + 64).min(body.len())])
+        .collect::<Vec<_>>()
+        .join("\n");
+    let certificate = format!("-----BEGIN CERTIFICATE-----\n{lines}\n-----END CERTIFICATE-----\n");
+    let fingerprint = hex::encode_upper(Sha256::digest(der));
+    Ok(Json(
+        json!({ "origin": origin, "certificate": certificate, "fingerprint": fingerprint }),
+    ))
+}
+
 pub async fn location(
     State(app): State<App>,
     headers: HeaderMap,
@@ -470,6 +577,9 @@ pub async fn location(
     if input.certificate.len() > 32768 {
         return Err(bad("Trust certificate is too large"));
     }
+    if !input.certificate.trim().is_empty() && !origin.starts_with("https://") {
+        return Err(bad("Use an HTTPS Omni address to verify a certificate."));
+    }
     let mut builder = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
         .redirect(reqwest::redirect::Policy::none());
@@ -485,7 +595,7 @@ pub async fn location(
                 bad("Upload a public PEM trust certificate, without a private key")
             })?);
     }
-    let response=builder.build().map_err(anyhow::Error::from)?.get(&origin).send().await.map_err(|_|bad("Could not reach Omni. Check its address. If it uses a private certificate, add its public trust certificate in Advanced settings."))?;
+    let response=builder.build().map_err(anyhow::Error::from)?.get(&origin).send().await.map_err(|_|bad("Could not reach Omni. Check the host, port and certificate name. For self-signed TLS, fetch and verify the certificate. For a private CA, select its public root PEM."))?;
     if !response.status().is_success() && !response.status().is_redirection() {
         return Err(bad(
             "Omni did not respond successfully. Check the address and try again.",

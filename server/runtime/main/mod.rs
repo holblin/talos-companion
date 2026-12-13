@@ -141,6 +141,10 @@ fn router(app: App) -> Router {
         .route("/api/omni/plan", post(omni::preview))
         .route("/api/omni/discover", post(omni::discover))
         .route("/api/omni/location", post(connections::location))
+        .route(
+            "/api/omni/certificate",
+            post(connections::inspect_certificate),
+        )
         .route("/api/omni/connection/finish", post(connections::finish))
         .route("/api/omni/apply", post(omni::apply))
         .route("/api/omni/check", post(endpoint_checks::run))

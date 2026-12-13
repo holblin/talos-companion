@@ -53,6 +53,7 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/omni/plan` | `omni::preview` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/discover` | `omni::discover` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/location` | `connections::location` | [Connector control protocol](access/connections/README.md) |
+| `POST` | `/api/omni/certificate` | `connections::inspect_certificate` | [Connector control protocol](access/connections/README.md) |
 | `POST` | `/api/omni/connection/finish` | `connections::finish` | [Connector control protocol](access/connections/README.md) |
 | `POST` | `/api/omni/apply` | `omni::apply` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/check` | `endpoint_checks::run` | [Endpoint verification](integration/endpoint_checks/README.md) |

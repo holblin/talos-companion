@@ -1,5 +1,14 @@
 # Connect Talos Omni
 
+## Connect an existing Omni with self-signed HTTPS
+
+Open **Omni configuration → Connect an existing Omni instance**. Choose verified Companion access, then enter the HTTPS address you use for Omni, including any custom port. Use a hostname or IP listed in the certificate.
+
+- For a self-signed server certificate, select **Fetch certificate from Omni**. Compare the displayed SHA-256 fingerprint with the one on the Omni host. For example, run `openssl x509 -in /config/tls/fullchain.pem -noout -fingerprint -sha256` using the actual server certificate path. Choose **Fingerprints match, use certificate** only after an independent match.
+- For a private CA, choose **Select public certificate** and supply its public root in PEM format (`.pem`, `.crt` or `.cer`). You can also paste one public PEM certificate. Never include the private key.
+
+Select **Continue** to verify and save. An expired certificate or a hostname mismatch still requires a corrected certificate or address. Fetching alone saves nothing. The saved certificate affects Companion’s endpoint checks and connectors. Browser trust and Omni’s trust of Companion are separate.
+
 ## Bootstrap a new instance offline
 
 Use **Omni configuration → Set up a new Omni instance** before Omni's first start.

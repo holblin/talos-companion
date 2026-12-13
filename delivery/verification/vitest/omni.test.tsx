@@ -12,6 +12,7 @@ import {
 } from "../../../client/access/AccessPages";
 import type { Integration } from "../../../client/access/OmniSetup";
 
+const pem = "-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----";
 const local: Integration = {
   profile: "lan",
   companion_url: "https://companion.local.test:18480",
@@ -201,7 +202,13 @@ beforeEach(() => {
             saved: null,
             connection: job,
           };
-      } else if (path === "/api/omni/location")
+      } else if (path === "/api/omni/certificate")
+        value = {
+          origin: "https://omni.existing.test",
+          certificate: pem,
+          fingerprint: "AB".repeat(32),
+        };
+      else if (path === "/api/omni/location")
         value = { origin: "https://omni.existing.test" };
       else if (path === "/api/omni/check")
         value = {
@@ -578,6 +585,46 @@ it("requires explicit issuer consent and uses the selected automatic endpoints f
     ).toEqual(tailscale);
   });
   expect(accesses).toHaveLength(3);
+});
+it("requires fingerprint confirmation and clears imported trust on address change", async () => {
+  accesses = [{ integration: local, verified_at: 100 }];
+  issuer = local.companion_url;
+  const events = await selectOmni("Local HTTPS");
+  await events.click(
+    screen.getByRole("button", { name: "Use this access for Omni" }),
+  );
+  const address = await screen.findByRole("textbox", { name: "Omni address" });
+  await events.type(address, "omni.existing.test");
+  await events.click(
+    screen.getByRole("button", { name: "Fetch certificate from Omni" }),
+  );
+  await screen.findByText(/AB:AB:AB/);
+  const field = screen.getByRole("textbox", {
+    name: /Public trust certificate/,
+  });
+  expect(field.textContent).toBe("");
+  expect(
+    screen.getByRole("button", { name: "Continue" }).hasAttribute("disabled"),
+  ).toBe(true);
+  await events.click(
+    screen.getByRole("button", { name: /Fingerprints match/ }),
+  );
+  expect(screen.getByDisplayValue(pem.replaceAll("\n", " "))).toBe(field);
+  await events.type(address, "2");
+  expect(field.textContent).toBe("");
+  const picker = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!picker) throw new Error("Missing certificate picker");
+  const file = new File([pem], "root.crt");
+  Object.defineProperty(file, "text", { value: () => Promise.resolve(pem) });
+  await events.upload(picker, file);
+  await screen.findByText("root.crt");
+  await events.click(screen.getByRole("button", { name: "Continue" }));
+  await waitFor(() => {
+    expect(posted.find((p) => p.path === "/api/omni/location")?.body).toEqual({
+      address: "omni.existing.test2",
+      certificate: pem,
+    });
+  });
 });
 it("rechecks a saved access method before it can be used for Omni", async () => {
   accesses = [{ integration: local, verified_at: 100 }];

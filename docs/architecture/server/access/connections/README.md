@@ -12,7 +12,18 @@ flowchart TD
     n3 --> n4["status.json"] --> n5["Matching request"]
     n6["Heartbeat"] --> n7["Availability"]
     n8["Disconnect"] --> n9["Cleanup request"] --> n10["Cleanup status"]
+    Admin[Authenticated administrator] --> Preview[Inspect HTTPS origin]
+    Preview --> Abort[Capture leaf and abort TLS]
+    Abort --> Review[Return PEM and SHA-256 for owner review]
+    Review -->|Separate location request| Verify[Verify HTTPS and hostname]
+    Verify -->|Success| Save[Save public trust certificate]
 ```
+
+## Certificate inspection
+
+An administrator with CSRF protection supplies an Omni address. Normalize to an HTTPS origin, defaulting to HTTPS for a bare hostname. Connect directly from Companion with an eight-second deadline. Capture only the presented leaf up to 24,000 DER bytes. Reject the handshake before any HTTP request. Return the origin, PEM and uppercase SHA-256 of the DER bytes. No preview changes saved trust or address settings.
+
+Submitting the location separately uses normal TLS validation. A self-signed server certificate must be valid for the hostname. For a private CA, use the root supplied by the owner. The saved trust file is shared by endpoint checks and connectors. See the [self-signed TLS test](../../../../../delivery/verification/http/connections.mjs).
 
 ## Control directory protocol
 
@@ -64,6 +75,7 @@ Cleanup rejects LAN, unavailable providers, concurrent cleanup and active author
 - `POST /api/omni/connection`
 - `DELETE /api/omni/connection`
 - `POST /api/omni/location`
+- `POST /api/omni/certificate`
 - `POST /api/omni/connection/finish`
 
 ## Acceptance scenario

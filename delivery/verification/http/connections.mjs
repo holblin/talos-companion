@@ -2,6 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {createServer} from 'node:http';
+import {createServer as httpsServer} from 'node:https';
+import {X509Certificate} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {server,stop,request,login,passphrase} from './helpers.mjs';
@@ -22,6 +25,28 @@ test('guided connections require admin/CSRF, bind jobs, and check receiver ident
     const running=await server(port,data,{CONNECTION_CONTROL_DIR:control,S3_PUBLIC_URL:`http://127.0.0.1:${port}`});child=running.child;
     assert.equal((await request(port,'/api/setup',{setup:true,body:{name:'Connections Test',email:'connections@example.test',password:'initial connections password',backup_passphrase_confirmation:passphrase}})).status,200);
     const cookie=await login(port,'connections@example.test','initial connections password');
+    const inspect=(address)=>request(port,'/api/omni/certificate',{cookie,body:{address}});
+    assert.equal((await inspect(fakeOrigin)).status,400);
+    assert.equal((await request(port,'/api/omni/certificate',{body:{address:'localhost'}})).status,401);
+    const keyPath=join(data,'tls.key'), certPath=join(data,'tls.crt');
+    execFileSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-addext','basicConstraints=critical,CA:FALSE','-keyout',keyPath,'-out',certPath],{stdio:'pipe'});
+    const cert=await readFile(certPath);
+    let hits=0;
+    const tls=httpsServer({key:await readFile(keyPath),cert},(_,res)=>{hits++;res.end('Omni');});
+    await new Promise(resolve=>tls.listen(0,'127.0.0.1',resolve));
+    try {
+      const address='https://127.0.0.1:'+tls.address().port;
+      const locate=(address,certificate)=>request(port,'/api/omni/location',{cookie,body:{address,certificate}});
+      const preview=await (await inspect(address+'/login?discard=1')).json();
+      assert.equal(preview.origin,address);
+      assert.equal(preview.fingerprint,new X509Certificate(cert).fingerprint256.replaceAll(':',''));
+      assert.equal(preview.certificate.trim(),cert.toString().replaceAll('\r','').trim());
+      assert.equal(hits,0);
+      assert.equal((await locate(address,'')).status,400);
+      assert.equal((await locate(address.replace('127.0.0.1','localhost'),preview.certificate)).status,400);
+      assert.equal((await locate(address,preview.certificate)).status,200);
+      assert.equal(hits,1);
+    } finally {await new Promise(resolve=>tls.close(resolve));}
     const connect=(body)=>request(port,'/api/omni/connection',{cookie,body});
     assert.equal((await request(port,'/api/omni/connection')).status,401);
     assert.equal((await connect({profile:'tailscale'})).status,400);

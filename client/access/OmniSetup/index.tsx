@@ -28,6 +28,18 @@ import {
 } from "../verifyCompanion";
 
 export type Profile = "lan" | "cloudflare" | "tailscale";
+type CertificatePreview = {
+  origin: string;
+  fingerprint: string;
+  certificate: string;
+};
+function publicPem(value: string) {
+  return (
+    /^-----BEGIN CERTIFICATE-----\s+[a-zA-Z0-9+/=\s]+-----END CERTIFICATE-----$/.test(
+      value.trim(),
+    ) && value.length <= 32768
+  );
+}
 export type Integration = {
   profile: Profile;
   companion_url: string;
@@ -165,6 +177,13 @@ export default function SetupFlow({
   );
   const [omniAddress, setOmniAddress] = useState<string | null>(null);
   const [certificate, setCertificate] = useState("");
+  const [preview, setPreview] = useState<CertificatePreview | null>(null);
+  const [certFile, setCertFile] = useState<File | null>(null);
+  function changeCertificate(value: string, file: File | null = null) {
+    setPreview(null);
+    setCertFile(file);
+    setCertificate(value);
+  }
   const [domain, setDomain] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [checks, setChecks] = useState<Checks | null>(null);
@@ -605,24 +624,102 @@ export default function SetupFlow({
           <TextField
             label="Omni address"
             value={address}
-            onChange={setOmniAddress}
+            onChange={(value) => {
+              setOmniAddress(value);
+              changeCertificate("");
+            }}
             placeholder="omni.example.com"
             isDisabled={busy}
             description="A hostname is enough. You can also paste a complete web address."
             styles={style({ width: "full", marginY: 12 })}
           />
-          <Disclosure styles={style({ marginY: 24 })}>
-            <DisclosureTitle>Advanced settings</DisclosureTitle>
-            <DisclosurePanel>
-              <TextArea
-                label="Public trust certificate (optional)"
-                value={certificate}
-                onChange={setCertificate}
-                description="Only for an Omni server using a private certificate authority. Paste its public PEM certificate, never a private key."
-                styles={style({ width: "full", marginY: 12 })}
-              />
-            </DisclosurePanel>
-          </Disclosure>
+          <p className={documentClass("p")}>
+            For self-signed HTTPS, fetch the certificate from Omni. For a
+            private certificate authority, select or paste its public root
+            certificate. Leave this blank for publicly trusted HTTPS.
+          </p>
+          <Button
+            variant="secondary"
+            isDisabled={busy || !address.trim()}
+            onPress={() =>
+              void work(async () => {
+                setPreview(null);
+                const result = await api<CertificatePreview>(
+                  "/api/omni/certificate",
+                  { address: address.trim() },
+                );
+                setOmniAddress(address);
+                setPreview(result);
+              })
+            }
+          >
+            Fetch certificate from Omni
+          </Button>
+          {preview && (
+            <div className={classes("recovery-box")}>
+              <p className={documentClass("p")}>
+                Compare this SHA-256 fingerprint with the certificate on the
+                Omni host through a trusted connection. Only use it if they
+                match.
+              </p>
+              <p className={documentClass("p")}>{preview.origin}</p>
+              <code className={style({ overflowWrap: "anywhere" })}>
+                {preview.fingerprint.match(/.{2}/g)?.join(":")}
+              </code>
+              <ButtonGroup slot={null}>
+                <Button
+                  variant="secondary"
+                  isDisabled={busy}
+                  onPress={() => {
+                    changeCertificate(preview.certificate);
+                  }}
+                >
+                  Fingerprints match, use certificate
+                </Button>
+                <Button
+                  variant="secondary"
+                  isDisabled={busy}
+                  onPress={() => {
+                    setPreview(null);
+                  }}
+                >
+                  Discard
+                </Button>
+              </ButtonGroup>
+            </div>
+          )}
+          <FilePicker
+            label="Select public certificate"
+            acceptedFileTypes={[".pem", ".crt", ".cer"]}
+            isDisabled={busy}
+            file={certFile}
+            onChange={(file) => {
+              if (file)
+                void work(async () => {
+                  changeCertificate("");
+                  if (file.size > 32768)
+                    throw new Error("Certificate exceeds 32 KiB.");
+                  const pem = await file.text();
+                  if (!publicPem(pem))
+                    throw new Error(
+                      "Select one public PEM certificate without a private key.",
+                    );
+                  changeCertificate(pem, file);
+                });
+            }}
+          />
+          <TextArea
+            label="Public trust certificate (optional)"
+            value={certificate}
+            onChange={(value) => {
+              changeCertificate(value);
+            }}
+            isDisabled={busy}
+            isInvalid={!!certificate.trim() && !publicPem(certificate)}
+            errorMessage="Enter one public PEM certificate up to 32 KiB. Never include a private key."
+            description="Continue checks HTTPS before saving this certificate. Never paste a private key."
+            styles={style({ width: "full", marginY: 12 })}
+          />
           <ButtonGroup slot={null}>
             <Button
               variant="secondary"
@@ -635,7 +732,12 @@ export default function SetupFlow({
             </Button>
             <Button
               variant="accent"
-              isDisabled={busy || !address.trim()}
+              isDisabled={
+                busy ||
+                !address.trim() ||
+                !!preview ||
+                (!!certificate.trim() && !publicPem(certificate))
+              }
               onPress={() => {
                 void work(async () => {
                   const result = await api<{ origin: string }>(
