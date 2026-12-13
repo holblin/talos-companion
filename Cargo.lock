@@ -3557,7 +3557,7 @@ dependencies = [
 
 [[package]]
 name = "talos-companion"
-version = "0.3.17"
+version = "0.3.18"
 dependencies = [
  "age",
  "anyhow",

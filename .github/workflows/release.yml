@@ -5,7 +5,7 @@ on:
       version:
         description: Exact source version without v
         required: true
-        default: '0.3.17'
+        default: '0.3.18'
         type: string
       publish:
         description: Push the verified image to the existing Docker Hub repository
