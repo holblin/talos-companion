@@ -4,12 +4,12 @@
 
 ## Contract
 
-Check secrets, template generation, shell syntax, [architecture consistency](../../verification/architecture/README.md), web and Rust builds, tests and connector variants. Keep the workflow callable by the release job.
+Check secrets, template generation, release version consistency, shell syntax, [architecture consistency](../../verification/architecture/README.md), web and Rust builds, tests and connector variants. Keep the workflow callable by the release job.
 
 ```mermaid
 flowchart TD
     n0["Push or PR or workflow call"] --> n1["Secret scan"]
-    n0 --> n2["Template checks"]
+    n0 --> n2["Generate bundle and compare release pins"]
     n0 --> n3["Application checks"]
     n0 --> n4["Image matrix"]
 ```

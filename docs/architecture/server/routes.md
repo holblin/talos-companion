@@ -25,6 +25,9 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/users` | `auth::add` | [Setup, sessions and accounts](identity/auth/README.md) |
 | `DELETE` | `/api/users/{id}` | `auth::remove` | [Setup, sessions and accounts](identity/auth/README.md) |
 | `PUT` | `/api/users/{id}` | `auth::update` | [Setup, sessions and accounts](identity/auth/README.md) |
+| `GET` | `/api/recovery/evidence` | `evidence::get` | [Recovery evidence](storage/evidence/README.md) |
+| `POST` | `/api/recovery/evidence` | `evidence::update` | [Recovery evidence](storage/evidence/README.md) |
+| `POST` | `/api/recovery/readback` | `evidence::readback` | [Recovery evidence](storage/evidence/README.md) |
 | `GET` | `/api/overview` | `main::overview` | [Process and HTTP routing](runtime/main/README.md) |
 | `GET` | `/api/settings` | `settings::get` | [Backup schedule](storage/settings/README.md) |
 | `POST` | `/api/settings` | `settings::update` | [Backup schedule](storage/settings/README.md) |

@@ -14,6 +14,7 @@ flowchart LR
 
 ## Implementation
 
+- Implementation [delivery/verification/vitest/recoveryEvidence.test.tsx](../../../../../delivery/verification/vitest/recoveryEvidence.test.tsx)
 - Implementation [vitest.config.ts](../../../../../vitest.config.ts)
 - Implementation [delivery/verification/vitest/backupPresentation.test.tsx](../../../../../delivery/verification/vitest/backupPresentation.test.tsx)
 - Implementation [delivery/verification/vitest/backupTable.test.tsx](../../../../../delivery/verification/vitest/backupTable.test.tsx)
@@ -22,6 +23,7 @@ flowchart LR
 - Implementation [delivery/verification/vitest/frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)
 - Implementation [delivery/verification/vitest/omni-bootstrap.test.tsx](../../../../../delivery/verification/vitest/omni-bootstrap.test.tsx)
 - Implementation [delivery/verification/vitest/omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)
+- Implementation [delivery/verification/vitest/recoveryPlan.test.tsx](../../../../../delivery/verification/vitest/recoveryPlan.test.tsx)
 - Implementation [delivery/verification/vitest/recoveryReadiness.test.tsx](../../../../../delivery/verification/vitest/recoveryReadiness.test.tsx)
 - Implementation [delivery/verification/vitest/secret.test.tsx](../../../../../delivery/verification/vitest/secret.test.tsx)
 - Implementation [delivery/verification/vitest/setup.ts](../../../../../delivery/verification/vitest/setup.ts)

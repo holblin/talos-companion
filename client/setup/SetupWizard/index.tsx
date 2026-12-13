@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "../../shell/api";
 import RecoveryPassphrase from "../RecoveryPassphrase";
+import RecoveryPlan from "../RecoveryPlan";
 
 type Settings = {
   retention: { recovery_keep_last: number; snapshot_keep_last: number };
@@ -274,8 +275,8 @@ export default function SetupWizard({
                   <strong>Have these ready</strong>
                   <ul>
                     <li>
-                      Your setup token from the Unraid container template or
-                      Docker .env file.
+                      Your setup token from the container’s private first-start
+                      logs or /data/setup-token, or your SETUP_TOKEN override.
                     </li>
                     <li>
                       {mode === "create"
@@ -311,10 +312,9 @@ export default function SetupWizard({
                   }}
                 />
                 <p className={documentClass("p", classes("hint"))}>
-                  Find SETUP_TOKEN in your Unraid container settings or Docker
-                  .env file. If no override was supplied, find the generated
-                  token in the container's first-start logs or its private
-                  /data/setup-token file.
+                  Look in the container’s private first-start logs or read
+                  /data/setup-token in its mounted data directory. If you set
+                  SETUP_TOKEN yourself, use that value instead.
                 </p>
                 <div className={classes("wizard-note")}>
                   <strong>Before continuing</strong>
@@ -643,6 +643,15 @@ export default function SetupWizard({
                     </span>
                   </li>
                 </ol>
+                <RecoveryPlan
+                  issuer={window.location.origin}
+                  version={version}
+                  destination={
+                    mode === "create" && settings?.schedule.enabled
+                      ? settings.schedule.destination
+                      : ""
+                  }
+                />
                 <p className={documentClass("p", classes("hint"))}>
                   {mode === "restore" && !override
                     ? "Use an administrator login from your backup."

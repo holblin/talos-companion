@@ -15,5 +15,6 @@ flowchart LR
 ## Modules
 
 - [First-run workflow](SetupWizard/README.md) — Keep create and restore inputs separate.
+- [Offline recovery checklist](RecoveryPlan/README.md) — Print or save a worksheet for recovery without the original host.
 - [Passphrase custody](RecoveryPassphrase/README.md) — Support saving and confirming the installation secret and optionally downloading an encrypted copy.
 - [Account editor](EditAccountDialog/README.md) — Edit the selected account through the ID-specific update endpoint.

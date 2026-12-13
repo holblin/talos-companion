@@ -204,7 +204,7 @@ pub async fn upload(
     name: &str,
     path: &std::path::Path,
     keep: usize,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Option<anyhow::Error>> {
     let s = app
         .store
         .read()
@@ -244,16 +244,20 @@ pub async fn upload(
         "Unexpected Google upload session origin"
     );
     upload_chunks(&app.http, &session, &mut tokens, file, size).await?;
-    prune(
-        &app.http,
-        "https://www.googleapis.com/drive/v3/files",
-        tokens.bearer().await?,
-        &d.folder_id,
-        keep,
-        name,
-    )
-    .await?;
-    Ok(())
+    let retention = async {
+        prune(
+            &app.http,
+            "https://www.googleapis.com/drive/v3/files",
+            tokens.bearer().await?,
+            &d.folder_id,
+            keep,
+            name,
+        )
+        .await?;
+        Ok(())
+    }
+    .await;
+    Ok(retention.err())
 }
 
 enum Tokens<'a> {

@@ -4,7 +4,7 @@
 
 **How do you rebuild a GitOps home lab when the Kubernetes cluster is gone?** Talos Companion runs outside the cluster. It helps you configure self-hosted Omni, sign in and receive cluster backups on storage you control. From there you can use Omni to recover Talos and Kubernetes, then bring Argo CD back online.
 
-Companion can be the first service you install on an independent Docker host. If Unraid is already Layer Zero in your home lab, Companion can be Layer One. Both paths use the same container. See the [recovery vision](docs/architecture/vision.md) and [proposed improvements](docs/architecture/priorities.md).
+Companion can be the first service you install on an independent Docker host. If Unraid is already Layer Zero in your home lab, Companion can be Layer One. Both paths use the same container. See the [recovery vision](docs/architecture/vision.md) and [recovery checks and exercises](docs/architecture/priorities.md).
 
 ![Companion dashboard, using an isolated test account](docs/assets/dashboard.jpg)
 
@@ -23,34 +23,39 @@ Companion can be the first service you install on an independent Docker host. If
 
 This is an initial implementation. The S3 backend uses the upstream experimental filesystem provider. Automated tests exercise signed S3 requests and multipart uploads; validate against your own Omni deployment before depending on it for recovery. Upload Omni encryption keys/configuration through the recovery-material vault to include them in snapshots. Companion does not automatically snapshot Omni’s own database or collect its encryption keys. See [Omni setup and recovery](docs/omni.md).
 
-## Run on Unraid
+## Install Companion
 
-The image is available on [Docker Hub](https://hub.docker.com/r/holblin/talos-companion): `holblin/talos-companion:0.3.12` or `holblin/talos-companion:latest`. Use `deploy/compose.hub.yaml` to run it without a source build. The generated Unraid template is ready for manual installation; Community Apps publication remains deferred. See [Unraid instructions](docs/unraid.md).
+Use a Linux amd64 host outside the cluster. Choose one path and keep the setup port on a trusted network. The release target for this checkout is `holblin/talos-companion:0.3.17`. Check [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags) before pulling. If that tag is pending, choose a published version or build this checkout locally.
 
-The application source, templates and documentation use the [MIT license](LICENSE).
-Public Unraid templates for both Companion and Omni are available in
-[talos-companion-unraid](https://github.com/holblin/talos-companion-unraid).
+### Linux with Docker Compose
 
-To build from source instead:
+In a new directory, save [compose.hub.yaml](deploy/compose.hub.yaml) as `compose.yaml`. If the pinned tag is pending, set `TALOS_COMPANION_IMAGE=holblin/talos-companion:latest` in a private `.env` beside it or replace `latest` with a verified tag.
 
-1. Clone this repository onto your build host.
-2. Copy `.env.example` to `.env` and set your public URL. Leave the secret overrides empty to generate private persistent secrets automatically, or supply your own independent random values.
-3. Pre-create the data directory with ownership matching `PUID:PGID` (default `99:100`). For a local trial on Linux:
+With Docker Engine and the Compose plugin installed, run the following commands.
 
-   ```sh
-   mkdir -p data
-   sudo chown 99:100 data
-   chmod 700 data
-   ```
+```sh
+mkdir data
+sudo chown 99:100 data
+sudo chmod 700 data
+docker compose up -d
+```
 
-4. Run `docker compose up -d --build` (or `mise run up`).
-5. Open the configured public URL. Find the generated setup token in first-start container logs (or `/data/setup-token`), then create an administrator or restore a `.tcb` file. At Review, save the backup passphrase outside the server, check the saved box, and re-enter it to confirm. Uncheck to reveal it again if needed.
+For a source build, use the repository root and its own `compose.yaml`, prepare the same data directory and run `docker compose up -d --build`.
 
-The image runs as an unprivileged numeric user with a read-only root filesystem. `/data` must be writable. The container needs no shell, Node, rclone, dynamically linked libraries, or CA files; the Rust HTTPS client includes public trust roots.
+Continue to the [first-run checklist](#first-run-checklist). The host token file is `data/setup-token`.
 
-See [Unraid instructions](docs/unraid.md), [Omni configuration](docs/omni.md), and [Google Drive setup](docs/google-drive.md).
+### Unraid
 
-See [Docker Hub publishing and Unraid template preparation](docs/publishing.md) for the release workflow, registry-only Compose file, and public template bundle. Registry upload is opt-in. Community Apps catalog review is separate from public template availability.
+Follow the [Unraid steps](docs/unraid.md#persistent-paths-and-ports) to prepare appdata and import the [public template](https://github.com/holblin/talos-companion-unraid). Check the Repository tag, leave secret overrides blank and start the container. Continue to the [first-run checklist](#first-run-checklist) with the container log or the `setup-token` file in appdata.
+
+### First-run checklist
+
+1. Read the generated token in private first-start logs (`docker logs talos-companion` or the Unraid log viewer) or the host file mounted at `/data/setup-token`. If you set `SETUP_TOKEN`, use your override. Keep logs private.
+2. Open `http://HOST:8080` on a trusted LAN or use your HTTPS proxy. Confirm the intended public URL. Enter the token and create an administrator, or restore a `.tcb` with its original passphrase on an empty installation.
+3. Review backup settings. Save the installation backup passphrase outside the host and re-enter it at Review. Finish setup and sign in.
+4. In Backups, create and download an encrypted recovery file. Keep a copy off the host. On an isolated host with empty storage, repeat your installation path, choose restore with the new setup token and use the archive’s original passphrase. Sign in and verify the recovered data before relying on the copy.
+
+See [Omni setup](docs/home-setup.md), [Google Drive](docs/google-drive.md) and [publishing](docs/publishing.md). Companion’s source, templates and documentation use the [MIT license](LICENSE).
 
 ## Development with mise
 
@@ -217,6 +222,6 @@ Creation writes an encrypted temporary file in `/data/backups`, completes encryp
 
 Retention runs on backup creation, including scheduled backups. New archives include only the newest configured Omni snapshots per cluster. Expired source snapshots are removed **only after** the new local recovery file is fully committed. Only Omni's recognized `<cluster-UUID>/<16-hex-reverse-timestamp>.snapshot` objects and their exact `s3s-fs` sidecars are pruned; unrelated objects, credential files, and multipart staging files are preserved. The receiver pauses S3 operations while archiving and pruning, so configure Omni/proxy timeouts for large snapshots.
 
-Restore is permitted only on an uninitialized instance. The archive is decrypted and validated incrementally in staging before replacement. Absolute paths, traversal, links, special files, duplicate paths, unsupported versions, malformed identity state, oversized metadata fields, and archives with over one million entries are rejected. Archive byte size is not limited. Sessions and pending authorization codes live only in memory and are never backed up. Setup token and backup passphrase values come from the replacement container environment. Public URLs are managed in Companion access after restoring.
+Restore is permitted only on an uninitialized instance. The archive is decrypted and validated incrementally in staging before replacement. Absolute paths, traversal, links, special files, duplicate paths, unsupported versions, malformed identity state, oversized metadata fields, and archives with over one million entries are rejected. Archive byte size is not limited. Sessions and pending authorization codes live only in memory and are never backed up. The replacement installation generates its own setup token and future backup passphrase unless you supply explicit overrides. Public URLs are managed in Companion access after restoring.
 
 Keep `/data` private: active credentials and signing keys are stored there; encrypted export protects the recovery file, not the live data directory. Only trusted administrators should have access to backup/identity APIs. Configure local HTTPS, Tailscale or Cloudflare in **Companion access**, then select a verified method in **Omni configuration**. An existing reverse proxy is also supported. The app has no public registration or email verification service: an administrator adding an account asserts ownership of its email address. Omni roles and ACLs remain managed in Omni. Password changes and removals revoke companion sessions; already issued tokens remain valid until expiry (five minutes), and Omni may retain its own sessions.

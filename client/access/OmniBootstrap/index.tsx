@@ -146,6 +146,9 @@ function BootstrapForm({ status }: { status: Status }) {
               ...status,
               bootstrap: result,
             });
+            await queryClient.invalidateQueries({
+              queryKey: ["admin", "recovery-evidence"],
+            });
             setGenerated(result);
             setConfig(result.config);
             setDirty(false);
@@ -265,6 +268,9 @@ function BootstrapForm({ status }: { status: Status }) {
                     connected: boolean;
                     bootstrap: Generated;
                   }>("/api/omni/bootstrap/check", {});
+                  await queryClient.invalidateQueries({
+                    queryKey: ["admin", "recovery-evidence"],
+                  });
                   setChecked(result.connected);
                   queryClient.setQueryData<Status>(["omni-bootstrap"], {
                     ...status,

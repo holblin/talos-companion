@@ -10,6 +10,7 @@ Use this inventory when adding fields, changing directories or planning a move t
 | `config.json` | [Settings](settings/README.md) | Serialized settings | Restores schedule and retention. Recheck destination availability on a new host |
 | `receiver/` | [Receiver](receiver/README.md) | Retained objects and filesystem metadata | Old recognized snapshots and their sidecars can be omitted by policy |
 | `vault/` | [Vault](vault/README.md) | Yes | Includes supplied recovery material and saved overlay history |
+| `recovery-evidence.json` | [Evidence](evidence/README.md) | No | A new installation starts with no confirmed transfers, sign-in or drill evidence and a 48-hour age limit |
 | `backups/` | [Backup](backup/README.md) | No | Copy the desired archive outside the host |
 | `setup-token`, `backup-passphrase` or environment equivalents | [Startup](../runtime/model/README.md) | No | Keep the original passphrase separately. Future backups use the destination installation’s passphrase |
 | `connections/`, optional external control directory | [Access](../access/README.md) | No | Verify access profiles, certificates and provider enrollment again |

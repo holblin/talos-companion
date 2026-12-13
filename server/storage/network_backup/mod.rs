@@ -230,7 +230,12 @@ pub async fn configure(
     Ok(Json(json!({"ok":true})))
 }
 
-pub async fn upload(app: &App, name: &str, source: &Path, keep: usize) -> anyhow::Result<()> {
+pub async fn upload(
+    app: &App,
+    name: &str,
+    source: &Path,
+    keep: usize,
+) -> anyhow::Result<Option<anyhow::Error>> {
     let config = app
         .store
         .read()
@@ -250,15 +255,19 @@ pub async fn upload(app: &App, name: &str, source: &Path, keep: usize) -> anyhow
         let _ = remote.remove(&pending).await;
         return Err(error);
     }
-    if keep > 0 {
-        let mut files = remote.files(&config.path("")).await?;
-        files.retain(|n| retention::recovery_name(n));
-        files.sort_by(|a, b| (b == name).cmp(&(a == name)).then_with(|| b.cmp(a)));
-        for file in files.into_iter().skip(keep) {
-            remote.remove(&config.path(&file)).await?;
+    let retention = async {
+        if keep > 0 {
+            let mut files = remote.files(&config.path("")).await?;
+            files.retain(|n| retention::recovery_name(n));
+            files.sort_by(|a, b| (b == name).cmp(&(a == name)).then_with(|| b.cmp(a)));
+            for file in files.into_iter().skip(keep) {
+                remote.remove(&config.path(&file)).await?;
+            }
         }
+        Ok(())
     }
-    Ok(())
+    .await;
+    Ok(retention.err())
 }
 
 #[cfg(test)]

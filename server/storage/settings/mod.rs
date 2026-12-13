@@ -139,10 +139,14 @@ pub async fn run(app: &App) {
     let mut changes = app.settings.subscribe();
     loop {
         let schedule = next_schedule(&mut changes).await;
-        if app.store.read().await.is_some()
-            && let Err(e) = crate::storage::backup::create(app, &schedule.destination).await
-        {
-            tracing::error!(message=%e.1, "scheduled backup failed");
+        if app.store.read().await.is_some() {
+            match crate::storage::backup::create(app, &schedule.destination, true).await {
+                Err(e) => tracing::error!(message=%e.1,"scheduled backup failed"),
+                Ok(result) if result["warning"].is_string() => {
+                    tracing::warn!(warning=%result["warning"],"scheduled backup completed with warnings")
+                }
+                Ok(_) => {}
+            }
         }
     }
 }

@@ -3,7 +3,7 @@ use crate::{
     identity::{auth, oidc, recovery},
     integration::{endpoint_checks, omni},
     runtime::model::*,
-    storage::{backup, drive, network_backup, receiver, settings, vault},
+    storage::{backup, drive, evidence, network_backup, receiver, settings, vault},
 };
 use axum::{
     Json, Router,
@@ -95,6 +95,14 @@ fn router(app: App) -> Router {
         )
         .route("/api/users", get(auth::users).post(auth::add))
         .route("/api/users/{id}", delete(auth::remove).put(auth::update))
+        .route(
+            "/api/recovery/evidence",
+            get(evidence::get).post(evidence::update),
+        )
+        .route(
+            "/api/recovery/readback",
+            post(evidence::readback).layer(DefaultBodyLimit::disable()),
+        )
         .route("/api/overview", get(overview))
         .route("/api/settings", get(settings::get).post(settings::update))
         .route("/api/oidc", post(oidc::configure))

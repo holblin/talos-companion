@@ -14,10 +14,13 @@ flowchart TD
     n4["Presentation helpers"] --> n3
     n4 --> n1
     n5["Destination forms"] --> n6["Settings"]
+    n7["Evidence report"] --> n1
+    n7 --> n8["Compare retrieved file"]
 ```
 
 ## Modules
 
+- [Snapshot freshness and readback](RecoveryEvidence/README.md) — Compare the age of each snapshot and verify retrieved bytes.
 - [Destination and frequency controls](BackupSetup/README.md) — Collect destination-specific settings, expose connection actions and present the backup interval.
 - [Recovery file table](BackupTable/README.md) — Render server file names, dates and sizes with sortable data columns.
 - [Backup display values](backupPresentation/README.md) — Parse ten-digit Unix seconds from generated recovery names.

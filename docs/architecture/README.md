@@ -2,7 +2,7 @@
 
 [Project](../../README.md) · [Deployment map](deployment.svg) · [HTTP catalog](server/routes.md) · [Recovery data](server/storage/storage.md) · [Change guide](changes.md)
 
-Start with the [Layer Zero vision](vision.md) to see why Companion runs outside the cluster and how recovery leads back to GitOps. The [gap review](priorities.md) separates proposed improvements from the current contracts below.
+Start with the [Layer Zero vision](vision.md) to see why Companion runs outside the cluster and how recovery leads back to GitOps. The [recovery checks](priorities.md) connect five owner workflows to their contracts and acceptance exercises.
 
 ## Contract
 

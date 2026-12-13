@@ -15,6 +15,8 @@ flowchart TD
     n3 --> n7["Owner recovery"]
 ```
 
+Overview summarizes [recovery evidence](../../backups/RecoveryEvidence/README.md). Backups exposes the full report and [printable recovery plan](../../setup/RecoveryPlan/README.md). Omni configuration shows [recovery checks](../../access/OmniMilestones/README.md). These views require administrator access. Sign-out clears administrator query data.
+
 ## Implementation
 
 - Implementation [client/shell/App/index.tsx](../../../../../client/shell/App/index.tsx)

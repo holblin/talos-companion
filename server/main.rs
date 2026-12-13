@@ -28,6 +28,7 @@ mod storage {
     pub(crate) mod backup;
     pub(crate) mod backup_format;
     pub(crate) mod drive;
+    pub(crate) mod evidence;
     pub(crate) mod network_backup;
     pub(crate) mod receiver;
     pub(crate) mod retention;

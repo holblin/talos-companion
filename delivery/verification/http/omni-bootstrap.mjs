@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { server, stop, request, login, passphrase } from "./helpers.mjs";
+import { server, stop, request, login, passphrase, s3 } from "./helpers.mjs";
 
 const config = {
   omni_url: "https://omni.invalid:9443",
@@ -95,6 +95,21 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
         .redirect_uri,
       first.callback,
     );
+    const evidence = "/api/recovery/evidence";
+    const review = async () => (await (await request(port, evidence, { cookie })).json()).evidence.review;
+    const { id, mode } = await review();
+    assert.equal(mode,"new");
+    const cluster = "11111111-1111-4111-8111-111111111111";
+    const expectCluster = { action:"expect", cluster, id };
+    assert.equal((await request(port,evidence,{ cookie, body:expectCluster })).status,200);
+    assert.equal((await request(port,evidence,{ cookie, body:{action:"confirm",step:"login",done:true,id} })).status,200);
+    assert.ok((await review()).login);
+    assert.equal((await s3(port,settings,"GET","/omni")).status,200);
+    const key = "/omni/"+cluster+"/FFFFFFFFFFFFFF9C.snapshot";
+    assert.equal((await s3(port,{...settings,s3_secret_key:"wrong"},"PUT",key,"no")).status,403);
+    assert.deepEqual((await review()).uploads,{});
+    assert.equal((await s3(port,settings,"PUT",key,"fresh snapshot")).status,200);
+    assert.ok((await review()).uploads[cluster]);
     const edited = {
       ...config,
       account_name: "renamed Omni",
@@ -104,6 +119,9 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
       await request(port, "/api/omni/bootstrap", { cookie, body: edited })
     ).json();
     assert.equal(second.account_id, first.account_id);
+    assert.equal((await request(port,evidence,{cookie,body:expectCluster})).status,400);
+    assert.equal((await review()).login,null);
+    assert.deepEqual((await review()).uploads,{});
     assert.ok((await download()).includes(settings.client_secret));
     const mismatchedApply = await request(port, "/api/omni/apply", { cookie, body: { integration: { profile: "lan", companion_url: "https://wrong.test", omni_url: config.omni_url, s3_endpoint: "https://wrong.test" } } });
     assert.equal(mismatchedApply.status, 400);
@@ -149,7 +167,7 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
       "member@example.test",
       "another secure password",
     );
-    for (const path of ["/api/omni/bootstrap", "/api/omni/bootstrap/config"])
+    for (const path of ["/api/omni/bootstrap", "/api/omni/bootstrap/config",evidence])
       assert.equal((await request(port, path, { cookie: member })).status, 403);
     for (const [path, body] of [
       ["/api/omni/bootstrap", edited],

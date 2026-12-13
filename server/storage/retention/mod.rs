@@ -46,9 +46,21 @@ pub fn recovery_files(dir: &Path, keep: usize, current: &str) -> anyhow::Result<
 
 /// Omni uses <cluster-uuid>/<16-hex reverse UNIX timestamp>.snapshot.
 /// Unknown objects, symlinks, and multipart staging files are never candidates.
-pub fn snapshot_paths(root: &Path, keep: usize) -> anyhow::Result<Vec<std::path::PathBuf>> {
-    if keep == 0 || !root.join("omni").is_dir() {
-        return Ok(Vec::new());
+pub type Snapshots = BTreeMap<String, Vec<(u64, String)>>;
+
+pub fn snapshot_time(name: &str) -> Option<u64> {
+    let hex = name.strip_suffix(".snapshot")?;
+    if hex.len() != 16 || !hex.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let timestamp = u64::from_str_radix(hex, 16).ok()?.wrapping_neg();
+    (timestamp > 0 && timestamp <= crate::runtime::model::now().saturating_add(300))
+        .then_some(timestamp)
+}
+
+pub fn inventory(root: &Path) -> anyhow::Result<Snapshots> {
+    if !root.join("omni").is_dir() {
+        return Ok(BTreeMap::new());
     }
     let mut clusters = BTreeMap::new();
     for entry in std::fs::read_dir(root.join("omni"))? {
@@ -61,18 +73,10 @@ pub fn snapshot_paths(root: &Path, keep: usize) -> anyhow::Result<Vec<std::path:
         for entry in std::fs::read_dir(entry.path())? {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
-            let Some(hex) = name
-                .strip_suffix(".snapshot")
-                .filter(|s| s.len() == 16 && s.bytes().all(|c| c.is_ascii_hexdigit()))
-            else {
+            let Some(timestamp) = snapshot_time(&name) else {
                 continue;
             };
             if !entry.file_type()?.is_file() {
-                continue;
-            }
-            let timestamp = u64::from_str_radix(hex, 16)?.wrapping_neg();
-            // Do not classify a foreign/invalid filename as an Omni snapshot.
-            if timestamp == 0 || timestamp > crate::runtime::model::now().saturating_add(300) {
                 continue;
             }
             snapshots.push((timestamp, name));
@@ -80,6 +84,14 @@ pub fn snapshot_paths(root: &Path, keep: usize) -> anyhow::Result<Vec<std::path:
         snapshots.sort_by(|a, b| b.cmp(a));
         clusters.insert(cluster, snapshots);
     }
+    Ok(clusters)
+}
+
+pub fn snapshot_paths(root: &Path, keep: usize) -> anyhow::Result<Vec<std::path::PathBuf>> {
+    if keep == 0 {
+        return Ok(Vec::new());
+    }
+    let clusters = inventory(root)?;
     let mut paths = Vec::new();
     for (cluster, snapshots) in clusters {
         for (_, name) in snapshots.into_iter().skip(keep) {

@@ -65,6 +65,9 @@ import { queryClient } from "../query";
 import { useTask } from "../useTask";
 import { api, ApiError } from "../api";
 import QueryNotice from "../../components/QueryNotice";
+import RecoveryPlan from "../../setup/RecoveryPlan";
+import RecoveryEvidence from "../../backups/RecoveryEvidence";
+import OmniMilestones from "../../access/OmniMilestones";
 import RecoveryReadiness from "../../backups/RecoveryReadiness";
 import ContextHelp from "../../components/ContextHelp";
 import { type Backup } from "../../backups/backupPresentation";
@@ -936,6 +939,12 @@ export default function App() {
                 </dl>
                 <div className={classes("overview-grid")}>
                   <Card title="Recovery readiness">
+                    {overview && (
+                      <RecoveryEvidence
+                        summary
+                        destination={overview.settings.schedule.destination}
+                      />
+                    )}
                     <RecoveryReadiness
                       overview={overview}
                       backups={backupsQuery.data}
@@ -1053,6 +1062,22 @@ export default function App() {
                     createBackup={createBackup}
                     refresh={refresh}
                   />
+                )}
+                {overview && (
+                  <>
+                    <Card title="Snapshot freshness and copies">
+                      <RecoveryEvidence
+                        destination={overview.settings.schedule.destination}
+                      />
+                    </Card>
+                    <Card title="Offline recovery checklist">
+                      <RecoveryPlan
+                        issuer={overview.issuer}
+                        version={runningVersion}
+                        destination={overview.settings.schedule.destination}
+                      />
+                    </Card>
+                  </>
                 )}
                 <Card title="Backup history">
                   {backupsQuery.data !== undefined && (
@@ -1306,6 +1331,7 @@ export default function App() {
                       </DisclosurePanel>
                     </Disclosure>
                   </OmniSetup>
+                  <OmniMilestones />
                 </Suspense>
               </>
             )}

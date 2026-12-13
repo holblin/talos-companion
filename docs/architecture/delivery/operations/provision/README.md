@@ -4,11 +4,11 @@
 
 ## Contract
 
-Run separately as the Unraid owner. Require initialized Companion state and dedicated mount paths. Validate LAN address and selected profile before prepare, apply or renew. The service has no host orchestration role.
+Run separately as the Unraid owner after checking the helper image tag on Docker Hub. Linux Compose installation requires no helper. Require initialized Companion state and dedicated mount paths. Validate LAN address and selected profile before prepare, apply or renew. The service has no host orchestration role.
 
 ```mermaid
 flowchart LR
-    n0["Host prerequisites"] --> n1["Validate managed directory"] --> n2["Prepare profile"] --> n3["Apply migration"]
+    n0["Initialized Unraid and published image"] --> n1["Validate managed directory"] --> n2["Prepare profile"] --> n3["Apply migration"]
     n4["Managed certificates"] --> n5["Renew"]
 ```
 

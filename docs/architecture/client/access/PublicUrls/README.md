@@ -6,10 +6,13 @@
 
 Match checks to saved access entries and identify the active issuer. Explain migration and provider-wide effects before removal. Keep removal of one saved entry distinct from disconnecting all URLs for a provider.
 
+Scope health results to the issuer and catalog. Pass the matching issuer result to [network repair](../NetworkRepair/README.md). Hide migration during checks and on query failure. A manual recheck clears consent. Require owner confirmation of a fresh browser test and trust from Omni’s host, then reverify the selected URL before activation. The old route remains saved.
+
 ```mermaid
 flowchart TD
     n0["Saved accesses"] --> n1["Health results"] --> n2["URL actions"]
-    n2 --> n3["Change issuer"]
+    n1 --> n6["Network rehearsal"]
+    n2 --> n7["Confirm replacement and reverify"] --> n3["Change issuer"]
     n2 --> n4["Forget URL"]
     n2 --> n5["Disconnect provider"]
 ```
@@ -24,4 +27,4 @@ flowchart TD
 
 With two URLs on one provider, inspect both removal paths. The full disconnect warning must identify the shared impact and the active provider must remain protected.
 
-**Related tests** · [public-urls.mjs](../../../../../delivery/verification/http/public-urls.mjs) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [public-urls.mjs](../../../../../delivery/verification/http/public-urls.mjs) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx) · [omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)

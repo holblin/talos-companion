@@ -1,6 +1,6 @@
 # Deploy on Unraid
 
-The Linux amd64 image is published on [Docker Hub](https://hub.docker.com/r/holblin/talos-companion). Use `holblin/talos-companion:0.3.12` for a pinned version, or `holblin/talos-companion:latest` for the current stable release. `deploy/compose.hub.yaml` runs the registry image without a local build. Source builds using the main `compose.yaml` remain available.
+For Linux amd64, check the release target `holblin/talos-companion:0.3.17` against [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags). Select an already published tag if the target is pending. For other Docker hosts, follow the [Linux instructions](../README.md#linux-with-docker-compose).
 
 The repository includes a build/publish workflow and a template-only bundle generator. Public templates for Companion and Omni are available in [talos-companion-unraid](https://github.com/holblin/talos-companion-unraid). See [publishing instructions](publishing.md) for registry-only Compose installation and Community Apps catalog review, which is separate from public template availability.
 
@@ -19,9 +19,7 @@ existing Omni container. Omni has separate licensing, EULA, TLS and networking p
 | `/data/backups` | Optional host-mounted backup directory (read/write), used by Local storage |
 | `8080/tcp` | Web/API/OIDC and authenticated S3 receiver, typically behind your HTTPS proxy |
 
-Use the included `compose.yaml`, or create a Docker template with equivalent ports, paths, and environment variables. An example XML template is in `deploy/unraid/talos-companion.xml`; it assumes you have built and tagged `talos-companion:local` on that host.
-
-Create the appdata directory before starting the container:
+In the Unraid terminal, prepare fresh appdata before starting the container:
 
 ```sh
 mkdir -p /mnt/user/appdata/talos-companion
@@ -29,7 +27,9 @@ chown 99:100 /mnt/user/appdata/talos-companion
 chmod 700 /mnt/user/appdata/talos-companion
 ```
 
-Open Companion at your intended browser address and confirm the public URL in the setup wizard. Manage additional HTTPS URLs and migrations in Companion access. Leave `SETUP_TOKEN` and `BACKUP_PASSPHRASE` empty to generate persistent private secrets, or provide explicit overrides of 24+ and 16+ characters respectively. Find the generated setup token in first-start container logs or the private appdata `setup-token` file. At Review, save the shown backup passphrase outside Unraid and re-enter it after checking the saved box. The `backup-passphrase` file is also private persistent appdata. Real `.env` files, generated secrets, keys, and recovery archives must not be committed to Git.
+Copy `templates/talos-companion.xml` from the public template repository to `/boot/config/plugins/dockerMan/templates-user/my-talos-companion.xml` on Unraid. The source checkout's `deploy/unraid/talos-companion.xml` is for a local build tagged `talos-companion:local`.
+
+In **Docker → Add Container**, choose **talos-companion**, verify the Repository tag and appdata path, leave the optional secrets blank and apply. Open the container log privately or read `/mnt/user/appdata/talos-companion/setup-token`, then follow the [first-run checklist](../README.md#first-run-checklist).
 
 ## Single-port upgrades
 
@@ -62,7 +62,7 @@ If you prefer managing NFS/SMB mounts on the host, map that folder to **/data/ba
 
 Create an administrator, or choose Restore on the initial screen. To restore, supply the `.tcb` file and the passphrase used when it was created. You can replace the first administrator’s credentials while keeping other accounts and identity keys.
 
-Restore requires an uninitialized data directory. Keep the original data directory intact until recovery has been checked on a fresh instance. The container environment supplies the new public URL, setup token, and passphrase for future backups.
+Restore requires an uninitialized data directory. Keep the original data directory intact until recovery has been checked on a fresh instance. Use the replacement installation’s generated token and future backup passphrase unless you set overrides. Review the public URL in Companion access.
 
 ## Verify the image layers
 

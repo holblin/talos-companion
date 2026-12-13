@@ -1136,13 +1136,16 @@ export default function SetupFlow({
                     variant="secondary"
                     isDisabled={!accepted || busy}
                     onPress={() => {
-                      void work(() =>
-                        downloadOmni("/api/omni/existing/config", {
+                      void work(async () => {
+                        await downloadOmni("/api/omni/existing/config", {
                           integration: settings,
                           primary_config: source,
                           revision: plan.revision,
-                        }),
-                      );
+                        });
+                        await queryClient.invalidateQueries({
+                          queryKey: ["admin"],
+                        });
+                      });
                     }}
                   >
                     Download reviewed omni.yaml
@@ -1183,6 +1186,9 @@ export default function SetupFlow({
                         integration: settings,
                         primary_config: source,
                         revision: plan.revision,
+                      });
+                      await queryClient.invalidateQueries({
+                        queryKey: ["admin"],
                       });
                       setPlan(null);
                       await queryClient.invalidateQueries({

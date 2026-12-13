@@ -1,6 +1,6 @@
 # Layer Zero for a Talos home lab
 
-[Project](../../README.md) · [System architecture](README.md) · [Gaps and proposed improvements](priorities.md)
+[Project](../../README.md) · [System architecture](README.md) · [Recovery checks and exercises](priorities.md)
 
 **If every Kubernetes node disappeared tonight, what would you start first tomorrow?**
 

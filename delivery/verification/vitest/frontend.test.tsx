@@ -666,7 +666,11 @@ describe("Spectrum frontend workflows", () => {
     const events = userEvent.setup();
     mount();
     await screen.findByRole("heading", { name: "Welcome to your companion." });
+    const tokenSources =
+      /private first-start logs.*\/data\/setup-token.*SETUP_TOKEN/;
+    expect(screen.getByText(tokenSources)).toBeTruthy();
     await events.click(screen.getByRole("button", { name: "Continue →" }));
+    expect(screen.getByText(tokenSources)).toBeTruthy();
     await events.type(
       screen.getByLabelText(/Setup token/),
       "test-setup-token-at-least-24-characters",

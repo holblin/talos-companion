@@ -51,6 +51,72 @@ an existing Cloudflare tunnel running, including after a Companion restart.
 Switching Omni’s selected method does not delete tunnels, revoke provider grants
 or stop your other access methods.
 
+## Rehearse a router change or provider outage
+
+Keep this section offline. While everything works, prepare **Local HTTPS**
+on a stable LAN hostname, install the public CA on an owner device and test
+a fresh Companion administrator login without the remote provider. Record the
+hostname, published web port, Docker host identity and active issuer. Keep
+administrator credentials separately. Local DNS and the Docker host must work
+with Kubernetes and the provider offline.
+
+1. Find the host by MAC address in the router's DHCP leases or run
+   `ip -br address` on the Linux host. Reserve the new IP. For the supplied
+   Compose deployment, run `docker port talos-companion 8080/tcp` to find the
+   host port. Check LAN firewall rules after a subnet change.
+2. Point the original LAN name at the new address in local DNS. For a temporary
+   browser-only repair, add a line such as `192.168.50.12 companion.home.arpa`
+   to the owner device's hosts file using the actual IP and certificate name.
+   Open `https://companion.home.arpa:8080/access` with the recorded name and
+   port. Sign in directly to Companion. Remove the override once DNS works.
+   Companion and Omni need their own working DNS and trust stores.
+3. If the local certificate is lost or expired, or no LAN method exists, use
+   a trusted local HTTPS reverse proxy independent of the provider. For example,
+   on the Docker host with Caddy installed and port 443 free, point a temporary
+   LAN name at that host and use this Caddyfile restricted by a LAN firewall.
+
+   ```caddyfile
+   repair.home.arpa {
+       tls internal
+       reverse_proxy 127.0.0.1:8080
+   }
+   ```
+
+   Substitute the actual published port. Run `caddy run --config ./Caddyfile`,
+   install the public root from that Caddy instance's data directory
+   (`pki/authorities/local/root.crt`) on the owner device via a trusted channel,
+   then open `https://repair.home.arpa/access`. Never bypass certificate warnings
+   or send the password over LAN HTTP. An HTTPS issuer also sets a Secure cookie.
+   Prepare Local HTTPS again for the permanent LAN name, restore trust and
+   verify a fresh login there before retiring the temporary proxy and trust.
+4. Open **Network repair and rehearsal**. A different browser origin leaves
+   the issuer unchanged. Run **Check saved URLs**. Companion checks its own
+   route, installation identity, discovery and signing keys. A provider failure
+   can coexist with successful LAN access. Repair provider enrollment or routes
+   from the LAN session. Reauthorize lost connectors after archive recovery.
+5. Test once after changing the subnet and again with provider access blocked
+   on the test network. Keep the cluster offline for the LAN login exercise.
+   Reset the checklist between runs. Leave unavailable checks open. Once online,
+   sign into Omni in a fresh session, initiate a signed backup from Omni and
+   verify a newer snapshot for the intended cluster, then check that the
+   expected nodes reconnect in Omni. Record results offline before leaving the
+   page. These four confirmations are temporary and owner-reported.
+
+### When the issuer really must move
+
+Preserve the exact origin where possible. Changing a DNS record keeps a hostname
+issuer stable. Replacing a literal IP in the issuer, changing scheme, hostname
+or port changes the issuer. Keep the previous route and a protected copy of
+Omni's configuration. Add and verify the replacement alongside the old address.
+Test a fresh Companion login there and confirm HTTPS discovery and trust from
+Omni's host. Avoid renaming the active Tailscale device in place.
+
+Only then consent to **Migrate public URL**. Follow **Omni configuration** below
+for the existing instance. Repeat all four checks through the replacement before
+removing any route or disconnecting a provider. If the switch fails, reverify
+and explicitly reactivate the old working URL, restore the matching Omni and
+S3 configuration, restart Omni and retest. Keep LAN access throughout.
+
 ## Omni configuration
 
 1. **Choose verified Companion access.** Only methods that have passed verification

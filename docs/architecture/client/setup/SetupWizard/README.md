@@ -4,13 +4,15 @@
 
 ## Contract
 
-Keep create and restore inputs separate. Obtain deployment details with the setup header. Collect schedule settings on create and archive credentials plus optional account override on restore. Require review of the installation passphrase.
+Point first to private first-start logs or `/data/setup-token` in both modes. Mention `SETUP_TOKEN` only as an explicit override. Keep create and restore inputs separate. Obtain deployment details with the setup header. Collect schedule settings on create and archive credentials plus optional account override on restore. Require review of the installation passphrase.
 
 ```mermaid
 flowchart LR
     n0["Choose mode"] --> n1["Check setup token"] --> n2["Account or archive"] --> n3["Review"] --> n4["Initialize"]
     n3 --> n5["Restore multipart"]
 ```
+
+After successful creation or restore, clear secret inputs and offer the [offline recovery checklist](../RecoveryPlan/README.md) on Ready. Use the origin already checked against the deployment URL. Leave the destination blank after restore because the initial setup check predates the restored settings.
 
 ## Implementation
 

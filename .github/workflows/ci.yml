@@ -21,7 +21,9 @@ jobs:
       - name: Generate and validate template-only repository contents
         shell: pwsh
         run: ./delivery/operations/unraid/prepare-unraid.ps1 -DockerHubNamespace holblin -TemplateRepository holblin/talos-companion-unraid -OutputDirectory dist/community-apps
-      - name: Keep user setup in the app wizard
+      - name: Check release pins, generated bundle and Docker interface
+        env:
+          CHECK_RELEASE_BUNDLE: '1'
         run: node --test delivery/verification/http/docker-interface.mjs
       - name: Check owner provisioning shell
         run: bash -n delivery/operations/provision/home-setup.sh

@@ -239,8 +239,12 @@ pub async fn configure(
     }
     let mut guard = app.store.write().await;
     let mut s = guard.clone().ok_or_else(denied)?;
+    let changed = s.redirect_uri != q.redirect_uri;
     s.redirect_uri = q.redirect_uri;
     app.persist(&s)?;
+    if changed {
+        crate::storage::evidence::clear_review(&app.data);
+    }
     *guard = Some(s);
     Ok(Json(json!({"ok":true})))
 }

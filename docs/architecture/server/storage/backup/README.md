@@ -14,6 +14,8 @@ flowchart TD
     n7["Restore upload"] --> n8["Decrypt and stage"] --> n9["Swap trees"] --> n10["Commit state"]
 ```
 
+The committed file records its byte length, SHA-256 and latest archived snapshot time per cluster in [recovery evidence](../evidence/README.md). A completed transfer with a pruning warning counts as a copy. A failed transfer preserves the previous success. Scheduled and manual attempts use the same path.
+
 ## Implementation
 
 - Implementation [server/storage/backup/mod.rs](../../../../../server/storage/backup/mod.rs)

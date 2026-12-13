@@ -577,6 +577,7 @@ pub async fn activate(
     let mut memory = app.memory.lock().await;
     if app.issuer() != origin {
         memory.codes.clear();
+        crate::storage::evidence::clear_review(&app.data);
         app.issuer.send_replace(origin.clone());
     }
     *store = Some(next);

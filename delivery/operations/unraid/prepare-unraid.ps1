@@ -20,9 +20,10 @@ $templatePath = Join-Path $outputPath 'templates'
 New-Item -ItemType Directory -Force -Path $templatePath | Out-Null
 $publicBase = "https://github.com/$TemplateRepository"
 $rawBase = "https://raw.githubusercontent.com/$TemplateRepository/main"
+$version = (Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json).version
 $image = "$DockerHubNamespace/talos-companion"
 [xml]$template = Get-Content -LiteralPath (Join-Path $projectRoot 'deploy/unraid/talos-companion.xml') -Raw
-$template.Container.Repository = "${image}:latest"
+$template.Container.Repository = "${image}:$version"
 $template.Container.Registry = "https://hub.docker.com/r/$image"
 $template.Container.Support = "$publicBase/issues"
 $template.Container.Project = "$publicBase#talos-companion"
@@ -109,7 +110,7 @@ not mean the templates already appear in its catalog.
 
 Docker Hub: https://hub.docker.com/r/$image
 
-Image: ``${image}:latest``. Linux amd64 only. The image has two filesystem layers:
+Image: ``${image}:$version``. Check Docker Hub for this tag before installing. Linux amd64 only. The image has two filesystem layers:
 selected connectors/public CA certificates, then Companion and compiled frontend files.
 The default includes Cloudflare Tunnel and the Tailscale daemon, without the Tailscale CLI.
 Smaller releases use ``-cloudflare``, ``-tailscale`` or ``-minimal`` tag suffixes.
@@ -128,15 +129,12 @@ overlay directory, never Omni's database or encryption keys.
    ``templates/talos-companion.xml`` to
    ``/boot/config/plugins/dockerMan/templates-user/my-talos-companion.xml`` on your server.
    Then open Docker > Add Container and choose talos-companion.
-3. Open your intended Companion address and confirm the public URL in the setup wizard.
-   Use HTTPS at your reverse proxy for deployment beyond a trusted local network.
-4. Leave secret overrides empty to generate private persistent secrets automatically,
-   or supply your own SETUP_TOKEN (24+ characters) and BACKUP_PASSPHRASE (16+ characters).
-   Find the generated setup token in first-start container logs. At Review, save the shown
-   backup passphrase outside this server, check the saved box, and re-enter it to confirm.
-5. Start the container and open its WebUI. The wizard guides account creation or restore,
-   backup scheduling, retention, and connection preparation. All backup settings can
-   be updated later in Settings and persist in ``/data/config.json``.
+3. Leave secret overrides blank for automatic generation and start the container.
+4. Read the token in private first-start logs or the appdata file ``setup-token``.
+   If you supplied SETUP_TOKEN, use that value instead.
+5. Open the WebUI over a trusted network or HTTPS and follow the
+   [first-run checklist](https://github.com/holblin/talos-companion#first-run-checklist).
+   Save the backup passphrase outside this server and confirm it at Review.
 6. Open Identity to configure Omni's callback and copy the OIDC and S3 credentials.
    Use the Companion origin as Omni's S3 endpoint; both share container port 8080.
 7. In Backups, upload Omni recovery keys/configuration and create your first recovery file.
@@ -160,7 +158,7 @@ Restore on an uninitialized data directory using a version 2 ``.tcb`` recovery f
 its original passphrase. You can override the first administrator's credentials while
 preserving identity and other users. Restore includes accounts, integration credentials,
 vault files, received snapshots, and schedule/retention configuration. Future backups
-use the replacement container's BACKUP_PASSPHRASE. Allow disk space for both the uploaded
+use the replacement installation's generated or overridden passphrase. Allow disk space for both the uploaded
 encrypted file and extracted contents, and configure proxy limits for large uploads.
 
 Companion does not collect Omni encryption keys or snapshot Omni's own database automatically.
@@ -175,7 +173,7 @@ or recovery files to issues. This project is independent of Sidero Labs and Talo
 Set-Content -LiteralPath (Join-Path $outputPath 'README.md') -Value $readme -Encoding utf8NoBOM
 [xml]$checkedTemplate = Get-Content -LiteralPath (Join-Path $templatePath 'talos-companion.xml') -Raw
 [xml]$checkedProfile = Get-Content -LiteralPath (Join-Path $outputPath 'ca_profile.xml') -Raw
-if ($checkedTemplate.Container.Repository -ne "${image}:latest" -or [string]::IsNullOrWhiteSpace($checkedProfile.CommunityApplications.Profile)) {
+if ($checkedTemplate.Container.Repository -ne "${image}:$version" -or [string]::IsNullOrWhiteSpace($checkedProfile.CommunityApplications.Profile)) {
     throw 'Generated template failed validation'
 }
 foreach ($name in @('SETUP_TOKEN', 'BACKUP_PASSPHRASE')) {

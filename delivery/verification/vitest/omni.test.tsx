@@ -643,7 +643,16 @@ it("proposes the browser URL and verifies consent before migrating a saved publi
   });
   expect(migrate.disabled).toBe(true);
   await events.click(within(address).getByRole("checkbox"));
-  await events.click(migrate);
+  await events.click(screen.getByRole("button", { name: "Check saved URLs" }));
+  const rechecked = await within(address).findByRole<HTMLButtonElement>(
+    "button",
+    {
+      name: "Migrate public URL",
+    },
+  );
+  expect(rechecked.disabled).toBe(true);
+  await events.click(within(address).getByRole("checkbox"));
+  await events.click(rechecked);
   await waitFor(() => {
     expect(issuer).toBe(cloud.companion_url);
   });
@@ -774,4 +783,46 @@ it("blocks cleanup of every alias on the active provider", async () => {
     within(address).getByRole<HTMLButtonElement>("button", { name: "Remove" })
       .disabled,
   ).toBe(false);
+});
+
+it("keeps the offline rehearsal independent of provider checks and issuer changes", async () => {
+  accesses = [
+    { integration: local, verified_at: 100 },
+    { integration: cloud, verified_at: 100 },
+  ];
+  issuer = cloud.companion_url;
+  unhealthy = true;
+  const events = userEvent.setup();
+  mount();
+  await events.click(await screen.findByText("Network repair and rehearsal"));
+  await screen.findByText(/Companion check of the active issuer · Unavailable/);
+  const checks = within(
+    screen.getByRole("group", { name: /Owner confirmations/ }),
+  );
+  expect(checks.getAllByRole("checkbox")).toHaveLength(4);
+  await events.click(checks.getByRole("checkbox", { name: /Owner browser/ }));
+  screen.getByText("1 of 4 confirmed by owner");
+  expect(issuer).toBe(cloud.companion_url);
+  expect(posted.map((p) => p.path)).toEqual(["/api/companion/access/health"]);
+  await events.click(screen.getByRole("button", { name: "Reset rehearsal" }));
+  screen.getByText("0 of 4 confirmed by owner");
+  await events.click(checks.getByRole("checkbox", { name: /Signed upload/ }));
+  issuer = local.companion_url;
+  unhealthy = false;
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["companion-access"] });
+    await client.invalidateQueries({ queryKey: ["public-url-health"] });
+  });
+  await events.click(screen.getByText("Network repair and rehearsal"));
+  await screen.findByText(/Companion check of the active issuer · Available/);
+  screen.getByText("0 of 4 confirmed by owner");
+});
+
+it("offers local preparation when no saved route can be checked", async () => {
+  const events = userEvent.setup();
+  mount();
+  await events.click(await screen.findByText("Network repair and rehearsal"));
+  screen.getByText(/No Local HTTPS address saved/);
+  screen.getByText(/Companion check of the active issuer · No result/);
+  expect(posted).toEqual([]);
 });

@@ -13,6 +13,7 @@ import { documentClass } from "../../components/layout";
 import { useTask } from "../../shell/useTask";
 import type { AccessCatalog } from "../AccessPages";
 import type { Integration } from "../OmniSetup";
+import NetworkRepair from "../NetworkRepair";
 
 type Health = {
   results: {
@@ -34,7 +35,7 @@ export default function PublicUrls({
   const [migration, setMigration] = useState<string | null>(null);
   const { busy, work } = useTask({ toastErrors: true });
   const health = useQuery({
-    queryKey: ["public-url-health", catalog.accesses],
+    queryKey: ["public-url-health", catalog.active_issuer, catalog.accesses],
     queryFn: () => api<Health>("/api/companion/access/health", {}, "POST"),
     staleTime: 60_000,
     retry: false,
@@ -47,6 +48,23 @@ export default function PublicUrls({
     await client.invalidateQueries({ queryKey: ["admin"] });
     await client.invalidateQueries({ queryKey: ["omni"] });
   }
+  const issuerResult = health.data?.results.find(
+    ({ integration }) =>
+      integration.companion_url === catalog.active_issuer &&
+      (!catalog.active_profile ||
+        integration.profile === catalog.active_profile),
+  );
+  const issuerCheck = health.isFetching
+    ? "Checking…"
+    : health.error
+      ? "Check failed"
+      : !issuerResult
+        ? "No result"
+        : !issuerResult.available
+          ? "Unavailable"
+          : issuerResult.local_dns_pending
+            ? "Local DNS pending"
+            : "Available";
   const currentMissing =
     !catalog.accesses.some(
       (a) => a.integration.companion_url === window.location.origin,
@@ -59,13 +77,18 @@ export default function PublicUrls({
         <code className={documentClass("code")}>{catalog.active_issuer}</code>
       </p>
       <p className={documentClass("p")}>
-        Add addresses without restarting Docker. Changing the active URL
-        requires updating Omni’s identity-provider configuration.
+        An IP change alone does not require migrating a hostname. Changing the
+        active URL requires updating Omni’s identity-provider configuration.
       </p>
+      <NetworkRepair
+        key={catalog.active_issuer}
+        catalog={catalog}
+        issuerCheck={issuerCheck}
+      />
       {currentMissing && (
         <p className={documentClass("p")} role="status">
-          You’re using a different address. Verify and add this browser address,
-          or migrate to it after verification.
+          You’re using a different address. You can keep the active issuer while
+          repairing access.
         </p>
       )}
       <Field
@@ -95,6 +118,7 @@ export default function PublicUrls({
             busy || health.isFetching || catalog.accesses.length === 0
           }
           onPress={() => {
+            setMigration(null);
             void health.refetch();
           }}
         >
@@ -120,6 +144,8 @@ export default function PublicUrls({
             r.integration.companion_url === integration.companion_url,
         );
         const active = integration.companion_url === catalog.active_issuer;
+        const canMigrate =
+          !active && result?.available && !health.error && !health.isFetching;
         const providerActive =
           catalog.active_profile === integration.profile ||
           catalog.accesses.some(
@@ -139,13 +165,13 @@ export default function PublicUrls({
                   ? result.local_dns_pending
                     ? "Verified; local DNS updating"
                     : "Available"
-                  : "Unavailable — check routing and certificate trust, migrate to a working URL, or remove this entry."
+                  : "Unavailable — check routing, enrollment and certificate trust before changing this URL."
                 : "Not checked yet"}
             </p>
             {result?.message && (
               <p className={documentClass("p")}>{result.message}</p>
             )}
-            {!active && result?.available && (
+            {canMigrate && (
               <Checkbox
                 isSelected={migration === key}
                 onChange={(selected) => {
@@ -153,8 +179,9 @@ export default function PublicUrls({
                 }}
                 isDisabled={busy}
               >
-                Use this as the active public URL. I will update Omni’s sign-in
-                configuration.
+                I tested this URL in a fresh browser session and checked HTTPS
+                from Omni’s host. Use this as the active public URL. I will
+                update Omni’s sign-in configuration.
               </Checkbox>
             )}
             <ButtonGroup>
@@ -167,7 +194,7 @@ export default function PublicUrls({
               >
                 Update URL
               </Button>
-              {!active && result?.available && (
+              {canMigrate && (
                 <Button
                   isDisabled={busy || migration !== key}
                   onPress={() => {

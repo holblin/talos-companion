@@ -13,6 +13,8 @@ flowchart TD
     n9 --> n10["Persist callback"]
 ```
 
+Generating, exporting a reviewed configuration or applying an overlay starts a new [recovery review](../../storage/evidence/README.md). The current issuer and callback bind that review. Checking bootstrap reachability updates the new-installation review. Reachability and signed receipt are independent observations.
+
 ## Implementation
 
 - Implementation [server/integration/omni/mod.rs](../../../../../server/integration/omni/mod.rs)

@@ -1,4 +1,9 @@
-use crate::{identity::auth, runtime::model::*, storage::backup_format, storage::retention};
+use crate::{
+    identity::auth,
+    runtime::model::*,
+    storage::backup_format,
+    storage::{evidence, retention},
+};
 use axum::{
     Json,
     body::Body,
@@ -8,6 +13,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     io::{self, BufReader, BufWriter, Read, Write},
     path::{Component, Path},
@@ -57,8 +63,12 @@ fn archive(
     directory: &Path,
     name: &str,
     settings: &crate::storage::settings::Settings,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<evidence::Archive> {
     let mut tmp = tempfile::NamedTempFile::new_in(directory)?;
+    let snapshots = retention::inventory(receiver)?
+        .into_iter()
+        .filter_map(|(id, items)| items.first().map(|item| (id, item.0)))
+        .collect();
     {
         let output = BufWriter::with_capacity(BUFFER, tmp.as_file_mut());
         let encrypted = backup_format::encrypt(output, pass)?;
@@ -89,8 +99,17 @@ fn archive(
         output.flush()?;
     }
     tmp.as_file().sync_all()?;
+    let mut hash = Sha256::new();
+    let bytes = io::copy(&mut tmp.reopen()?, &mut hash)?;
     tmp.persist(directory.join(name))?;
-    Ok(())
+    Ok(evidence::Archive {
+        name: name.into(),
+        at: now(),
+        bytes,
+        snapshots,
+        digest: hex::encode(hash.finalize()),
+        read_at: None,
+    })
 }
 
 fn append_receiver<W: Write>(
@@ -123,20 +142,46 @@ fn append_receiver<W: Write>(
     Ok(())
 }
 
-pub async fn create(app: &App, destination: &str) -> Result<Value> {
+pub async fn create(app: &App, destination: &str, scheduled: bool) -> Result<Value> {
     // Once started, finish the durable snapshot and cleanup even if the browser disconnects.
     let app = app.clone();
     let destination = destination.to_owned();
-    tokio::spawn(async move { create_inner(&app, &destination).await })
-        .await
-        .map_err(anyhow::Error::from)?
+    tokio::spawn(async move {
+        let _serial = app.backup_lock.lock().await;
+        if !matches!(
+            destination.as_str(),
+            "local" | "mounted" | "network" | "drive"
+        ) {
+            return Err(bad("Unknown destination"));
+        }
+        let target = evidence::target(
+            &app,
+            app.store.read().await.as_ref().ok_or_else(denied)?,
+            &destination,
+        );
+        let result = create_inner(&app, &destination, scheduled, &target).await;
+        if result.is_err() {
+            evidence::record(
+                &app.data,
+                &destination,
+                &target,
+                scheduled,
+                None,
+                Some("Backup did not finish. Check server logs and destination configuration."),
+            );
+        }
+        result
+    })
+    .await
+    .map_err(anyhow::Error::from)?
 }
-async fn create_inner(app: &App, destination: &str) -> Result<Value> {
-    let _serial = app.backup_lock.lock().await;
+async fn create_inner(
+    app: &App,
+    destination: &str,
+    scheduled: bool,
+    target_id: &str,
+) -> Result<Value> {
     let settings = app.settings.borrow().clone();
-    if !matches!(destination, "local" | "mounted" | "drive" | "network") {
-        return Err(bad("Unknown destination"));
-    }
     if destination == "mounted" && app.mounted.is_none() {
         return Err(bad("No mounted destination configured"));
     }
@@ -159,41 +204,75 @@ async fn create_inner(app: &App, destination: &str) -> Result<Value> {
     let snapshot_name = name.clone();
     let keep_snapshots = settings.retention.snapshot_keep_last;
     let keep = settings.retention.recovery_keep_last;
-    let retention_warning = tokio::task::spawn_blocking(move || -> anyhow::Result<Option<String>> {
+    let (committed,retention_warning) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
         // The lock lives in this worker too, so aborting an HTTP handler cannot expose a half-read source.
         let _io = io_guard;
-        archive(&state, &data.join("receiver"), &pass, &data.join("backups"), &snapshot_name, &settings)?;
+        let committed=archive(&state, &data.join("receiver"), &pass, &data.join("backups"), &snapshot_name, &settings)?;
         // Expire received snapshots only AFTER a new complete, durable recovery file exists.
-        Ok(retention::received_snapshots(&data.join("receiver"), keep_snapshots).err().map(|e| {
+        Ok((committed,retention::received_snapshots(&data.join("receiver"), keep_snapshots).err().map(|e| {
             tracing::error!(error=%e,"received snapshot retention failed");
             "Recovery file saved, but received-snapshot retention failed; check server logs.".to_owned()
-        }))
+        })))
     }).await.map_err(anyhow::Error::from)??;
     let mut warnings: Vec<String> = retention_warning.into_iter().collect();
-    let transfer: anyhow::Result<()> = match destination {
+    let local_id = "";
+    let mut recorded = evidence::record(
+        &app.data,
+        "local",
+        local_id,
+        scheduled,
+        Some(&committed),
+        warnings.first().map(String::as_str),
+    );
+    if destination != "local" {
+        recorded &= evidence::record(
+            &app.data,
+            destination,
+            target_id,
+            scheduled,
+            None,
+            Some("Transfer started without a confirmed result."),
+        );
+    }
+    let transfer: anyhow::Result<Option<anyhow::Error>> = match destination {
         "mounted" => {
             let dir = app.mounted.clone().unwrap();
             let source = target.clone();
             let name = name.clone();
-            tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
+            tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
                 anyhow::ensure!(dir.is_dir(), "Mounted destination is unavailable");
                 let mut tmp = tempfile::NamedTempFile::new_in(&dir)?;
                 io::copy(&mut std::fs::File::open(source)?, tmp.as_file_mut())?;
                 tmp.as_file().sync_all()?;
                 tmp.persist(dir.join(&name))?;
-                retention::recovery_files(&dir, keep, &name)?;
-                Ok(())
+                Ok(retention::recovery_files(&dir, keep, &name).err())
             })
             .await
             .map_err(anyhow::Error::from)?
         }
         "network" => crate::storage::network_backup::upload(app, &name, &target, keep).await,
         "drive" => crate::storage::drive::upload(app, &name, &target, keep).await,
-        _ => Ok(()),
+        _ => Ok(None),
     };
-    if let Err(e) = transfer {
-        tracing::error!(error=%e,"backup transfer or destination retention failed");
-        warnings.push("Remote transfer or destination retention failed. The local backup is available; check server logs.".into());
+    if destination != "local" {
+        let (copy, warning) = match transfer {
+            Err(_) => (
+                None,
+                Some(
+                    "Remote transfer or destination retention failed. The local backup is available; check server logs.",
+                ),
+            ),
+            Ok(Some(_)) => (
+                Some(&committed),
+                Some("Remote copy saved, but destination retention failed."),
+            ),
+            Ok(None) => (Some(&committed), None),
+        };
+        if let Some(message) = warning {
+            tracing::warn!(destination, "{message}");
+            warnings.push(message.to_string());
+        }
+        recorded &= evidence::record(&app.data, destination, target_id, scheduled, copy, warning);
     }
     let directory = app.data.join("backups");
     let current = name.clone();
@@ -203,7 +282,19 @@ async fn create_inner(app: &App, destination: &str) -> Result<Value> {
             .map_err(anyhow::Error::from)?
     {
         tracing::error!(error=%e,"local recovery retention failed");
-        warnings.push("Recovery file saved, but local retention failed; check server logs.".into());
+        let warning = "Recovery file saved, but local retention failed; check server logs.";
+        recorded &= evidence::record(
+            &app.data,
+            "local",
+            local_id,
+            scheduled,
+            Some(&committed),
+            Some(warning),
+        );
+        warnings.push(warning.into());
+    }
+    if !recorded {
+        warnings.push("Recovery status could not be saved. Check server logs.".into());
     }
     Ok(
         json!({"name":name,"destination":destination,"warning":if warnings.is_empty(){None}else{Some(warnings.join(" "))}}),
@@ -220,7 +311,7 @@ pub async fn make(
 ) -> Result<Json<Value>> {
     auth::csrf(&app, &headers)?;
     auth::admin(&app, &headers).await?;
-    Ok(Json(create(&app, &q.destination).await?))
+    Ok(Json(create(&app, &q.destination, false).await?))
 }
 pub async fn list(State(app): State<App>, headers: HeaderMap) -> Result<Json<Value>> {
     auth::admin(&app, &headers).await?;

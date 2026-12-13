@@ -64,12 +64,52 @@ async fn receive(
             tracing::error!(%error, "S3 receiver initialization failed");
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
-    service
+    // A part, a bucket probe or a rejected signature is not a completed upload.
+    let query = request.uri().query().unwrap_or_default();
+    let completed = match request.method().as_str() {
+        "PUT" => {
+            !request.headers().contains_key("x-amz-copy-source")
+                && url::form_urlencoded::parse(query.as_bytes())
+                    .all(|(key, _)| key == "x-id" || key.starts_with("X-Amz-"))
+        }
+        "POST" => query.split('&').any(|q| q.starts_with("uploadId=")),
+        _ => false,
+    };
+    let snapshot = request
+        .uri()
+        .path()
+        .strip_prefix("/omni/")
+        .and_then(|path| path.split_once('/'))
+        .filter(|(_, name)| completed && crate::storage::retention::snapshot_time(name).is_some())
+        .and_then(|(id, name)| {
+            uuid::Uuid::parse_str(id)
+                .ok()
+                .map(|uuid| (id.to_owned(), name.to_owned(), uuid))
+        });
+    let response = service
         .call(request.map(s3s::Body::http_body_unsync))
         .await
         .map(|response| response.map(axum::body::Body::new))
         .map_err(|error| {
             tracing::error!(%error, "S3 request failed");
             StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+    if let Some((folder, name, id)) = snapshot
+        && response.status().is_success()
+    {
+        let root = app.data.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            if root
+                .join("receiver/omni")
+                .join(folder)
+                .join(name)
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() > 0)
+            {
+                crate::storage::evidence::received(&root, &id.to_string());
+            }
         })
+        .await;
+    }
+    Ok(response)
 }

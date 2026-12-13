@@ -9,6 +9,7 @@ Load the shared access catalog and distinguish public URL administration from co
 ```mermaid
 flowchart TD
     n0["Access catalog"] --> n1["Companion access"]
+    n1 --> n5["Public URLs and network rehearsal"]
     n0 --> n2["Omni configuration"] --> n3["Existing installation"]
     n2 --> n4["New installation"]
 ```
@@ -21,6 +22,6 @@ flowchart TD
 
 ## Acceptance scenario
 
-Load a catalog with no verified URL and check prerequisites. Switch between new and existing modes and ensure each sends only its own configuration fields.
+Load a catalog with no verified URL and check prerequisites. Confirm that [network repair](../NetworkRepair/README.md) remains available without a working provider. Switch between new and existing modes and ensure each sends only its own configuration fields.
 
 **Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx) · [omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)

@@ -4,13 +4,17 @@
 
 ## Contract
 
-Publishing and host changes require explicit operator action. See [publishing](../../../publishing.md) and [Unraid installation](../../../unraid.md).
+Publishing and host changes require explicit operator action. See [publishing](../../../publishing.md), [both installation paths](../../../../README.md#install-companion) and [Unraid installation](../../../unraid.md).
 
 ```mermaid
 flowchart LR
     n0["CI"] --> n1["Release"] --> n2["Docker Hub"] --> n3["Unraid"]
     n4["Template generator"] --> n3
-    n5["Owner helper"] --> n6["Host configuration"]
+    n2 --> n7["Linux Compose"]
+    n7 --> n8["First-run checklist"]
+    n3 --> n8
+    n8 --> n9["Sign in, export and restore in isolation"]
+    n3 --> n5["Optional owner helper after setup"] --> n6["Host configuration"]
 ```
 
 ## Modules

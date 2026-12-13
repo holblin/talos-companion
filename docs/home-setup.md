@@ -1,9 +1,6 @@
 # Omni + Companion at home
 
-This guide covers a **new, separate Omni instance**, an existing-instance repair workflow,
-and migration between LAN, Cloudflare DNS and Tailscale access. Requires Companion 0.2.2
-and uses official Omni v1.13.2. Screenshots use isolated demonstration data; never publish
-screenshots of real credentials or private configuration.
+Install Companion on [Linux with Docker Compose](../README.md#linux-with-docker-compose) or [Unraid](unraid.md), then complete the same [first-run checklist](../README.md#first-run-checklist). Both can prepare Omni v1.13.2 in the browser. Keep screenshots of credentials and private configuration out of public reports.
 
 ## Browser bootstrap before Omni startup
 
@@ -13,14 +10,18 @@ download a complete `omni.yaml` using planned Omni addresses; Omni need not be r
 Prepare TLS certificates and `omni.asc`, review and accept the EULA yourself, and use
 read-only `/config` plus writable `/data` mounts. The saved account UUID and OIDC
 credentials are retained across repeat generation. Only administrators can download the
-secret-containing file. See the [installation guide](../deploy/unraid/omni-install.md).
+secret-containing file. On Linux, follow [upstream Compose deployment](https://github.com/siderolabs/omni/tree/v1.13.2/deploy/compose) for the Omni host. On Unraid, see the [installation guide](../deploy/unraid/omni-install.md).
 
 This browser flow is an alternative to the owner-run new-installation helper below.
 Choose one source of identity/configuration for a new instance; never bootstrap over an
 existing Omni. Use the existing-instance review flow for that installation's primary YAML.
 After startup, validate the connection and configure Omni's S3 backup destination separately.
 
-## Choose an access profile
+## Optional Unraid provisioning helper
+
+Only Unraid owners provisioning a separate Omni instance need the following host commands. Linux Compose users can skip to [verification](#verify-before-relying-on-the-deployment). The helper pulls `holblin/talos-companion:0.3.17` during apply. Check [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) first and use a helper from the matching published release.
+
+### Choose an access profile
 
 For browser-guided Cloudflare Tunnel or Tailscale authorization, use the
 [guided connection flow](connections.md). The owner-run installer profiles below
@@ -276,7 +277,6 @@ a server-log code can replace a privately issued command code. This is optional 
 independent of the deployment platform. The old `--reset-admin-password` is refused.
 
 If you cannot see the new button, update to 0.2.2 or later and refresh the sign-in page.
-The Unraid repository is `holblin/talos-companion:0.3.12` for a pinned image.
 
 ## Verify before relying on the deployment
 

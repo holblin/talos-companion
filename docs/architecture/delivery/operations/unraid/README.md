@@ -4,11 +4,11 @@
 
 ## Contract
 
-Generate a template-only bundle for Companion and Omni with the requested repository and Docker Hub namespace. Keep setup in the wizard. Treat the separate public checkout as a downstream publication target.
+Generate a template-only bundle for Companion and Omni with the requested repository and Docker Hub namespace. Pin the generated XML and guide to the release version. Keep the source template local. Confirm the tag exists before copying the bundle downstream. Keep setup in the wizard. Treat the separate public checkout as a downstream publication target.
 
 ```mermaid
 flowchart LR
-    n0["Template inputs"] --> n1["Namespace substitution"] --> n2["Staged bundle"] --> n3["Public template repository"]
+    n0["Template inputs"] --> n1["Namespace and package version"] --> n2["Staged bundle"] --> n3["Public template repository"]
 ```
 
 ## Implementation

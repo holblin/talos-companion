@@ -4,16 +4,18 @@
 
 ## Contract
 
-Use the Node test harness and isolated data to exercise the built service. Keep the schema fixture pinned and review its provenance when changing Omni versions. The Docker interface suite also inspects deployment inputs.
+Use the Node test harness and isolated data to exercise the built service. Keep the schema fixture pinned and review its provenance when changing Omni versions. The Docker interface suite checks the deployment interface and release pins. CI requires the generated XML and guide, and release runs supply the requested version and namespace.
 
 ```mermaid
 flowchart LR
     n0["Built executable"] --> n1["Isolated test instance"] --> n2["HTTP and S3 assertions"]
+    n5["Manifest versions"] --> n6["Check docs, Compose, helper and bundle"]
     n3["Pinned Omni schema"] --> n4["Configuration assertions"]
 ```
 
 ## Implementation
 
+- Implementation [delivery/verification/http/evidence.mjs](../../../../../delivery/verification/http/evidence.mjs)
 - Implementation [delivery/verification/http/accounts.mjs](../../../../../delivery/verification/http/accounts.mjs)
 - Implementation [delivery/verification/http/companion-setup.mjs](../../../../../delivery/verification/http/companion-setup.mjs)
 - Implementation [delivery/verification/http/connections.mjs](../../../../../delivery/verification/http/connections.mjs)

@@ -329,6 +329,12 @@ pub async fn apply(
         }
         return Err(error.into());
     }
+    crate::storage::evidence::configured(
+        &app,
+        &store,
+        "existing",
+        store.integration.profile.clone(),
+    );
     *guard = Some(store);
     Ok(Json(
         json!({"ok":true,"restart_required":true,"note":"Overlay saved and callback registered. Activate the overlay in Omni, apply its S3 resource, and restart Companion after HTTPS is ready."}),
@@ -598,8 +604,16 @@ pub async fn generate(
     bootstrap_document(&store, &bootstrap)?;
     store.redirect_uri = format!("{}/oidc/consume", bootstrap.config.omni_url);
     let result = bootstrap_summary(&bootstrap);
+    let profile = if url::Url::parse(&bootstrap.config.omni_url)
+        .is_ok_and(|u| u.host_str().is_some_and(|host| host.ends_with(".ts.net")))
+    {
+        Profile::Tailscale
+    } else {
+        Profile::Lan
+    };
     store.omni_bootstrap = Some(bootstrap);
     app.persist(&store)?;
+    crate::storage::evidence::configured(&app, &store, "new", profile);
     *guard = Some(store);
     Ok(Json(result))
 }
@@ -657,6 +671,7 @@ pub async fn download_existing(
         .ok_or_else(|| bad("Invalid callback"))?
         .into();
     app.persist(&store)?;
+    crate::storage::evidence::configured(&app, &store, "existing", req.integration.profile.clone());
     *guard = Some(store);
     Ok(yaml_download(format!(
         "# Reviewed Companion OIDC/S3 updates. Contains secrets. Preserve the original and review before replacing it.\n{yaml}"
@@ -700,6 +715,7 @@ pub async fn check_bootstrap(State(app): State<App>, headers: HeaderMap) -> Resu
     bootstrap.connected_at = connected.then(now);
     let summary = bootstrap_summary(bootstrap);
     app.persist(&store)?;
+    crate::storage::evidence::checked(&app, &store, &expected.config.omni_url, connected);
     *guard = Some(store);
     Ok(Json(
         json!({"connected":connected,"bootstrap":summary,"note":"HTTPS reachability checked from Companion. Omni sign-in, node connectivity and a real backup still require testing."}),

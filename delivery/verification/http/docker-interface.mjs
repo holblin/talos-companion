@@ -45,3 +45,35 @@ for(const file of ['deploy/unraid/talos-companion.xml','dist/community-apps/temp
     assert.match(source,/<Privileged>false<\/Privileged>/,reason);
   });
 }
+
+test('release inputs and distribution files agree with Cargo',()=>{
+  const version=/^version = "([^"]+)"$/m.exec(read('Cargo.toml'))?.[1];
+  assert.ok(version);
+  const lock=JSON.parse(read('package-lock.json'));
+  assert.equal(JSON.parse(read('package.json')).version,version,'package.json');
+  assert.equal(lock.version,version,'package-lock.json');
+  assert.equal(lock.packages[''].version,version,'package-lock.json root');
+  assert.equal(/name = "talos-companion"\s+version = "([^"]+)"/.exec(read('Cargo.lock'))?.[1],version,'Cargo.lock');
+  assert.equal(/version:\s+description:.*\s+required: true\s+default: '([^']+)'/.exec(read('.github/workflows/release.yml'))?.[1],version,'workflow default');
+  if(process.env.RELEASE_VERSION!==undefined) assert.equal(process.env.RELEASE_VERSION,version,'requested release');
+
+  const image=`holblin/talos-companion:${version}`;
+  assert.equal(/image: \$\{TALOS_COMPANION_IMAGE:-([^}]+)\}/.exec(read('deploy/compose.hub.yaml'))?.[1],image,'Compose');
+  assert.equal(/^# TALOS_COMPANION_IMAGE=(.+)$/m.exec(read('.env.example'))?.[1],image,'.env.example');
+  assert.equal(/^IMAGE=(.+)$/m.exec(read('delivery/operations/provision/home-setup.sh'))?.[1],image,'Unraid helper');
+  for(const file of ['README.md','docs/unraid.md','docs/home-setup.md','docs/publishing.md']){
+    const pins=read(file).match(/holblin\/talos-companion:\d[\w.-]*/g)??[];
+    assert.ok(pins.length>0,`Missing release target in ${file}`);
+    for(const pin of pins) assert.equal(pin,image,file);
+  }
+});
+
+test('generated Unraid bundle pins the checked release', {
+  skip: !process.env.CHECK_RELEASE_BUNDLE && !existsSync(resolve(root,'dist/community-apps/templates/talos-companion.xml')),
+},()=>{
+  const version=JSON.parse(read('package.json')).version;
+  const image=`${process.env.RELEASE_NAMESPACE??'holblin'}/talos-companion:${version}`;
+  const xml=read('dist/community-apps/templates/talos-companion.xml');
+  assert.equal(/<Repository>([^<]+)<\/Repository>/.exec(xml)?.[1],image);
+  assert.ok(read('dist/community-apps/README.md').includes('`'+image+'`'));
+});

@@ -12,6 +12,8 @@ flowchart LR
     n5["Challenge"] --> n6["S3 identity proof"]
 ```
 
+Record [signed receipt](../evidence/README.md) only for successful complete writes of nonempty recognized snapshot objects. The timestamp in the key is the snapshot date. Receipt uses server time. A restored tree supplies snapshot dates without proving a fresh upload.
+
 ## Implementation
 
 - Implementation [server/storage/receiver/mod.rs](../../../../../server/storage/receiver/mod.rs)

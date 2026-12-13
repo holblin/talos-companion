@@ -17,10 +17,14 @@ flowchart TD
     n7 --> n10["Mounted path"]
     n6 --> n11["Retention"]
     n2 --> n12["Restore staging"]
+    n0 --> n13["Recovery evidence"]
+    n6 --> n13
+    n7 --> n13
 ```
 
 ## Modules
 
+- [Recovery evidence](evidence/README.md) — Record copies, warnings and signed uploads independently of restored state.
 - [S3 receiver](receiver/README.md) — Mount the path-style omni bucket and wildcard object routes.
 - [Recovery material vault](vault/README.md) — Accept a single named multipart credential file up to 16 MiB.
 - [Backup schedule](settings/README.md) — Default to local every 86400 seconds with seven recovery files and thirty snapshots per cluster.

@@ -12,6 +12,8 @@ flowchart TD
     n4 --> n5["Initialized store"] --> n6["Backup job"]
 ```
 
+Scheduled jobs mark their [outcomes](../evidence/README.md) as scheduled and log partial success warnings as well as failures. The snapshot age limit is an installation-local monitoring preference, independent of the export interval.
+
 ## Implementation
 
 - Implementation [server/storage/settings/mod.rs](../../../../../server/storage/settings/mod.rs)
