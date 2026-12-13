@@ -2,6 +2,8 @@
 
 [Project](../../README.md) · [Deployment map](deployment.svg) · [HTTP catalog](server/routes.md) · [Recovery data](server/storage/storage.md) · [Change guide](changes.md)
 
+Start with the [Layer Zero vision](vision.md) to see why Companion runs outside the cluster and how recovery leads back to GitOps. The [gap review](priorities.md) separates proposed improvements from the current contracts below.
+
 ## Contract
 
 Companion runs one Rust service against one writable data directory. It provides identity to Omni, receives signed S3 uploads and builds encrypted recovery archives. The administrator manages the installation through a React application served by the same process. Omni remains a separate deployment. Its database, encryption keys and node connectivity need their own recovery plan.

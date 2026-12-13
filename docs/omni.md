@@ -75,7 +75,7 @@ omnictl apply -f etcd-backup-s3-conf.yaml
 omnictl get etcdbackupoverallstatus
 ```
 
-Omni validates the target by listing its bucket. The S3 endpoint is separate from the web port. Use a trusted reverse proxy for HTTPS; do not expose unauthenticated HTTP over an untrusted network. Ensure the S3 proxy supports large/streaming uploads and preserves signed request headers, paths, and query parameters.
+Omni validates the target by listing its bucket. Companion serves S3 and the web UI on the same listener. A separate S3 hostname can route to that listener. Use trusted HTTPS across untrusted networks. Ensure any proxy supports large streaming uploads and preserves signed request headers, paths and query parameters.
 
 Use Omni’s UI or an `EtcdManualBackups.omni.sidero.dev` resource to trigger a cluster backup, and configure per-cluster automatic backups in Omni. Companion’s own schedule exports recovery bundles of data it has already received; it does not trigger Omni snapshots.
 

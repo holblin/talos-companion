@@ -4,6 +4,8 @@
 
 The checked-in specifications describe current behavior. Draft the proposed behavior in the affected module before changing its implementation. Keep proposals clearly marked until the code and verification agree.
 
+Apply the [Layer Zero recovery test](priorities.md#how-to-review-future-changes) before adding a dependency. Document what the owner can still do with the target cluster offline and how to recover if the host is also lost.
+
 ## A review sequence
 
 1. **Locate the owner.** Follow the subsystem index or [HTTP catalog](server/routes.md). Search the handbook for the source path to find its implementation link.

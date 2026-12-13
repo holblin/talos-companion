@@ -1,8 +1,10 @@
 # Talos Companion
 
-[Architecture and module specifications](docs/architecture/README.md) · [HTTP routes](docs/architecture/server/routes.md) · [Structural change guide](docs/architecture/changes.md)
+[Layer Zero vision](docs/architecture/vision.md) · [Architecture and module specifications](docs/architecture/README.md) · [HTTP routes](docs/architecture/server/routes.md) · [Structural change guide](docs/architecture/changes.md)
 
-A small, self-hosted Rust + React application for Talos Omni identity and recovery. Deploy it on Unraid with one container. The final Docker image is built **from scratch, with a connector/certificate layer and a separate static Rust executable/frontend layer**. Cloudflare Tunnel and the Tailscale daemon are included by default; smaller variants include either connector or neither. The Tailscale CLI is not bundled.
+**How do you rebuild a GitOps home lab when the Kubernetes cluster is gone?** Talos Companion runs outside the cluster. It helps you configure self-hosted Omni, sign in and receive cluster backups on storage you control. From there you can use Omni to recover Talos and Kubernetes, then bring Argo CD back online.
+
+Companion can be the first service you install on an independent Docker host. If Unraid is already Layer Zero in your home lab, Companion can be Layer One. Both paths use the same container. See the [recovery vision](docs/architecture/vision.md) and [proposed improvements](docs/architecture/priorities.md).
 
 ![Companion dashboard, using an isolated test account](docs/assets/dashboard.jpg)
 
@@ -90,6 +92,8 @@ mise run docker:build
 CI uses mise for the same checks and verifies both layers and the exact connector contents of all four variants. It also checks each scratch container can serve the frontend and run its own health probe.
 
 ## Docker image variants
+
+The scratch image combines a connector and certificate layer with a static Rust executable and the compiled React client. Cloudflare Tunnel and the Tailscale daemon are included by default. The Tailscale CLI is not bundled.
 
 | Tag | Included connectors | Local build argument |
 | --- | --- | --- |
