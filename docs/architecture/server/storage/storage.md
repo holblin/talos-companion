@@ -65,4 +65,4 @@ Staging rejects unsafe paths, duplicate entries and unsupported file types. It d
 
 The commit swaps receiver, vault and config before persisting state. Error handling reverses completed swaps. This sequence spans multiple filesystem operations. A crash or a second IO failure during rollback can require operator inspection. Preserve the source archive until the restored installation has passed a login and object readback.
 
-See [restore implementation](../../../../src/server/storage/backup/mod.rs), [streaming tests](../../../../delivery/verification/http/streaming.mjs) and [integration tests](../../../../delivery/verification/http/integration.mjs).
+See [restore implementation](../../../../server/storage/backup/mod.rs), [streaming tests](../../../../delivery/verification/http/streaming.mjs) and [integration tests](../../../../delivery/verification/http/integration.mjs).

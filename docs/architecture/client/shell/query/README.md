@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/shell/query/index.ts](../../../../../web/src/client/shell/query/index.ts)
+- Implementation [client/shell/query/index.ts](../../../../../client/shell/query/index.ts)
 
 **Related modules** · [Browser entry](../main/README.md) · [Application shell and page orchestration](../App/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Fail a mutation and verify no automatic replay. Invalidate a visible cached query and confirm it can refresh within the freshness window.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

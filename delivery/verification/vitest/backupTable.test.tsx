@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "@react-spectrum/s2/Provider";
 import { expect, it } from "vitest";
-import BackupTable from "../../../src/client/backups/BackupTable";
+import BackupTable from "../../../client/backups/BackupTable";
 import { User } from "@react-aria/test-utils";
 
 const backup = {

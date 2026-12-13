@@ -36,16 +36,16 @@ Each folder describes one architectural unit. Its README is the specification. C
 
 ## Find the matching source
 
-Take the folder path after `docs/architecture/` and use the same path under the appropriate source root.
+Remove `docs/architecture/` from a module folder path to find its source folder at the repository root.
 
 | Specification | Implementation |
 | --- | --- |
-| [server/storage/backup](server/storage/backup/README.md) | [src/server/storage/backup/mod.rs](../../src/server/storage/backup/mod.rs) |
-| [client/backups/BackupTable](client/backups/BackupTable/README.md) | [web/src/client/backups/BackupTable/index.tsx](../../web/src/client/backups/BackupTable/index.tsx) |
+| [server/storage/backup](server/storage/backup/README.md) | [server/storage/backup/mod.rs](../../server/storage/backup/mod.rs) |
+| [client/backups/BackupTable](client/backups/BackupTable/README.md) | [client/backups/BackupTable/index.tsx](../../client/backups/BackupTable/index.tsx) |
 | [delivery/verification/http](delivery/verification/http/README.md) | [delivery/verification/http](../../delivery/verification/http) |
-| [delivery/verification/vitest](delivery/verification/vitest/README.md) | [web/delivery/verification/vitest](../../web/delivery/verification/vitest) |
+| [delivery/verification/vitest](delivery/verification/vitest/README.md) | [delivery/verification/vitest](../../delivery/verification/vitest) |
 
-The [Rust entry point](../../src/server/main.rs) declares the subsystem tree. Client modules expose an `index.ts` or `index.tsx` entry. Frontend build scripts and tests live inside the web package for dependency resolution. Project manifests, workflow definitions and deployment templates retain their tool-facing paths.
+The [Rust entry point](../../server/main.rs) declares the subsystem tree. Client modules expose an `index.ts` or `index.tsx` entry. The root npm package supplies dependencies for the client and delivery tools. Vite serves the client directory and builds into `dist/client`. Project manifests, workflow definitions and deployment templates retain their tool-facing paths.
 
 ## Trace a change across boundaries
 

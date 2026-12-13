@@ -16,7 +16,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/storage/backup/mod.rs](../../../../../src/server/storage/backup/mod.rs)
+- Implementation [server/storage/backup/mod.rs](../../../../../server/storage/backup/mod.rs)
 
 **Related modules** · [Application state](../../runtime/model/README.md) · [Recovery envelope](../backup_format/README.md) · [Retention policy](../retention/README.md) · [Google Drive destination](../drive/README.md) · [Network share destination](../network_backup/README.md) · [Backup schedule](../settings/README.md) · [Owner recovery](../../identity/recovery/README.md)
 

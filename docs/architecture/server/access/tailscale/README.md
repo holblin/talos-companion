@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/access/tailscale/mod.rs](../../../../../src/server/access/tailscale/mod.rs)
+- Implementation [server/access/tailscale/mod.rs](../../../../../server/access/tailscale/mod.rs)
 
 **Related modules** · [Provider lifecycle and proxy](../connection_agent/README.md)
 

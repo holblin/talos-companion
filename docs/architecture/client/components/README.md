@@ -4,7 +4,7 @@
 
 ## Contract
 
-Keep these controls independent of endpoint paths. Preserve accessible names, keyboard interaction, pending states and focus behavior. Follow the [frontend conventions](../../../../web/AGENTS.md).
+Keep these controls independent of endpoint paths. Preserve accessible names, keyboard interaction, pending states and focus behavior. Follow the [frontend conventions](../../../../client/AGENTS.md).
 
 ```mermaid
 flowchart TD

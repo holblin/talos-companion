@@ -4,12 +4,15 @@ import macros from "unplugin-parcel-macros";
 import optimizeLocales from "@react-aria/optimize-locales-plugin";
 
 export default defineConfig({
+  root: "client",
   plugins: [
     { ...optimizeLocales.vite({ locales: ["en-US"] }), enforce: "pre" },
     macros.vite(),
     react(),
   ],
   build: {
+    outDir: "../dist/client",
+    emptyOutDir: true,
     target: "es2022",
     cssMinify: "lightningcss",
     cssCodeSplit: false,

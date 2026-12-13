@@ -4,8 +4,8 @@ import { User as AriaUser } from "@react-aria/test-utils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createAppRouter } from "../../../src/client/shell/router";
-import { queryClient } from "../../../src/client/shell/query";
+import { createAppRouter } from "../../../client/shell/router";
+import { queryClient } from "../../../client/shell/query";
 
 const user = {
   id: "test-admin",

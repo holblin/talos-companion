@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { sortTableRows } from "../../../src/client/components/tableSorting";
+import { sortTableRows } from "../../../client/components/tableSorting";
 
 const records = [
   { id: "older", name: "user10", date: 20, bytes: 100 },

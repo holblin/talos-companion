@@ -25,3 +25,9 @@ flowchart TD
 - [Access and Omni workflows](access/README.md) — Keep reachability, saved access, active issuer and generated configuration distinct in the UI.
 - [Recovery workspace](backups/README.md) — The list represents local archives.
 - [Shared UI primitives](components/README.md) — Keep these controls independent of endpoint paths.
+
+## Implementation
+
+- Implementation [client/index.html](../../../client/index.html)
+- Implementation [client/AGENTS.md](../../../client/AGENTS.md)
+- Implementation [client/SPECTRUM-AUDIT.md](../../../client/SPECTRUM-AUDIT.md)

@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/shell/main/index.tsx](../../../../../web/src/client/shell/main/index.tsx)
+- Implementation [client/shell/main/index.tsx](../../../../../client/shell/main/index.tsx)
 
 **Related modules** · [Route tree](../router/README.md) · [Query cache policy](../query/README.md) · [Shared layout styles](../../components/layout/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Remove the root in a harness and expect a clear startup error. With a root, navigation must reuse the same query client.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

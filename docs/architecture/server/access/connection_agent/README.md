@@ -17,7 +17,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/access/connection_agent/mod.rs](../../../../../src/server/access/connection_agent/mod.rs)
+- Implementation [server/access/connection_agent/mod.rs](../../../../../server/access/connection_agent/mod.rs)
 
 **Related modules** · [Connector control protocol](../connections/README.md) · [Tailscale LocalAPI](../tailscale/README.md)
 

@@ -1,7 +1,7 @@
 # UI preferences and decisions — 2026-11-11
 
 This records the desktop/mobile UI review and the user's decisions in this session.
-It governs future proposals alongside [frontend conventions](../web/AGENTS.md).
+It governs future proposals alongside [frontend conventions](../client/AGENTS.md).
 
 ## Durable preferences
 

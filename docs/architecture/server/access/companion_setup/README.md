@@ -16,7 +16,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/access/companion_setup/mod.rs](../../../../../src/server/access/companion_setup/mod.rs)
+- Implementation [server/access/companion_setup/mod.rs](../../../../../server/access/companion_setup/mod.rs)
 
 **Related modules** · [Connector control protocol](../connections/README.md) · [Endpoint verification](../../integration/endpoint_checks/README.md) · [Supplemental DNS resolution](../cloudflare_dns/README.md) · [Omni identity provider](../../identity/oidc/README.md)
 

@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig({
   files: [
-    "src/**/*.{ts,tsx}",
+    "client/**/*.{ts,tsx}",
     "delivery/verification/vitest/**/*.{ts,tsx}",
     "vite.config.ts",
     "vitest.config.ts",

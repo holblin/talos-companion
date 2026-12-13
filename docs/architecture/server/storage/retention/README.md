@@ -14,7 +14,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/storage/retention/mod.rs](../../../../../src/server/storage/retention/mod.rs)
+- Implementation [server/storage/retention/mod.rs](../../../../../server/storage/retention/mod.rs)
 
 **Related modules** · [Archive creation and restore](../backup/README.md) · [Network share destination](../network_backup/README.md) · [Google Drive destination](../drive/README.md)
 

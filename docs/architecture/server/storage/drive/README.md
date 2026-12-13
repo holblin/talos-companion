@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/storage/drive/mod.rs](../../../../../src/server/storage/drive/mod.rs)
+- Implementation [server/storage/drive/mod.rs](../../../../../server/storage/drive/mod.rs)
 
 **Related modules** · [Connector control protocol](../../access/connections/README.md) · [Application state](../../runtime/model/README.md) · [Setup, sessions and accounts](../../identity/auth/README.md)
 

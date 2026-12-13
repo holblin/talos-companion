@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/tableSorting/index.ts](../../../../../web/src/client/components/tableSorting/index.ts)
+- Implementation [client/components/tableSorting/index.ts](../../../../../client/components/tableSorting/index.ts)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [Recovery file table](../../backups/BackupTable/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Sort descending with missing values and confirm missing rows stay last and the original array is unchanged.
 
-**Related tests** · [tableSorting.test.tsx](../../../../../web/delivery/verification/vitest/tableSorting.test.tsx)
+**Related tests** · [tableSorting.test.tsx](../../../../../delivery/verification/vitest/tableSorting.test.tsx)

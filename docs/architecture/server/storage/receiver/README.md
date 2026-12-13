@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/storage/receiver/mod.rs](../../../../../src/server/storage/receiver/mod.rs)
+- Implementation [server/storage/receiver/mod.rs](../../../../../server/storage/receiver/mod.rs)
 
 **Related modules** · [Application state](../../runtime/model/README.md) · [Endpoint verification](../../integration/endpoint_checks/README.md)
 

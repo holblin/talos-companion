@@ -17,7 +17,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [web/src/client/access/OmniSetup/index.tsx](../../../../../web/src/client/access/OmniSetup/index.tsx)
+- Implementation [client/access/OmniSetup/index.tsx](../../../../../client/access/OmniSetup/index.tsx)
 
 **Related modules** · [YAML download transport](../omniDownloads/README.md) · [Document section](../../components/Panel/README.md) · [Shared layout styles](../../components/layout/README.md) · [Single file selection](../../components/FilePicker/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [JSON transport](../../shell/api/README.md) · [Verification retry policy](../verifyCompanion/README.md) · [Omni identity provider](../../../server/identity/oidc/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md) · [Omni configuration lifecycle](../../../server/integration/omni/README.md) · [Connector control protocol](../../../server/access/connections/README.md) · [Endpoint verification](../../../server/integration/endpoint_checks/README.md)
 
@@ -25,4 +25,4 @@ flowchart TD
 
 Cancel during authorization and ignore late results. Retry delayed DNS without starting a second authorization. Inspect the plan before committing a repair.
 
-**Related tests** · [connections.mjs](../../../../../delivery/verification/http/connections.mjs) · [omni.test.tsx](../../../../../web/delivery/verification/vitest/omni.test.tsx)
+**Related tests** · [connections.mjs](../../../../../delivery/verification/http/connections.mjs) · [omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)

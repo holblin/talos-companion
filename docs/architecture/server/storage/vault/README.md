@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/storage/vault/mod.rs](../../../../../src/server/storage/vault/mod.rs)
+- Implementation [server/storage/vault/mod.rs](../../../../../server/storage/vault/mod.rs)
 
 **Related modules** · [Setup, sessions and accounts](../../identity/auth/README.md) · [Application state](../../runtime/model/README.md)
 

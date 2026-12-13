@@ -25,7 +25,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "src",
+    "client",
     "delivery/verification/vitest",
     "vite.config.ts",
     "vitest.config.ts"

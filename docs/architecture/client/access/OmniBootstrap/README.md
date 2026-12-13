@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/access/OmniBootstrap/index.tsx](../../../../../web/src/client/access/OmniBootstrap/index.tsx)
+- Implementation [client/access/OmniBootstrap/index.tsx](../../../../../client/access/OmniBootstrap/index.tsx)
 
 **Related modules** · [Document section](../../components/Panel/README.md) · [Form field adapter](../../components/Field/README.md) · [Shared layout styles](../../components/layout/README.md) · [JSON transport](../../shell/api/README.md) · [YAML download transport](../omniDownloads/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [Omni configuration lifecycle](../../../server/integration/omni/README.md)
 
@@ -23,4 +23,4 @@ flowchart LR
 
 Generate a configuration, edit the address and verify the old success indication cannot certify new inputs. A failed live check must allow correction.
 
-**Related tests** · [omni-bootstrap.mjs](../../../../../delivery/verification/http/omni-bootstrap.mjs) · [omni-bootstrap.test.tsx](../../../../../web/delivery/verification/vitest/omni-bootstrap.test.tsx) · [omni.test.tsx](../../../../../web/delivery/verification/vitest/omni.test.tsx)
+**Related tests** · [omni-bootstrap.mjs](../../../../../delivery/verification/http/omni-bootstrap.mjs) · [omni-bootstrap.test.tsx](../../../../../delivery/verification/vitest/omni-bootstrap.test.tsx) · [omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)

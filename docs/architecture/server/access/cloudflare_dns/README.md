@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/access/cloudflare_dns/mod.rs](../../../../../src/server/access/cloudflare_dns/mod.rs)
+- Implementation [server/access/cloudflare_dns/mod.rs](../../../../../server/access/cloudflare_dns/mod.rs)
 
 **Related modules** · [HTTPS access and issuer selection](../companion_setup/README.md) · [Endpoint verification](../../integration/endpoint_checks/README.md)
 

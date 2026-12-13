@@ -16,7 +16,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [web/src/client/backups/backupPresentation/index.ts](../../../../../web/src/client/backups/backupPresentation/index.ts)
+- Implementation [client/backups/backupPresentation/index.ts](../../../../../client/backups/backupPresentation/index.ts)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [Recovery file table](../BackupTable/README.md) · [Recovery summary](../RecoveryReadiness/README.md)
 
@@ -24,4 +24,4 @@ flowchart TD
 
 Supply an imported name and verify that no date is invented. Exercise hourly, daily, weekly and arbitrary intervals.
 
-**Related tests** · [backupPresentation.test.tsx](../../../../../web/delivery/verification/vitest/backupPresentation.test.tsx)
+**Related tests** · [backupPresentation.test.tsx](../../../../../delivery/verification/vitest/backupPresentation.test.tsx)

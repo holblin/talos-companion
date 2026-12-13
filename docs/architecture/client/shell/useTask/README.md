@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/shell/useTask/index.ts](../../../../../web/src/client/shell/useTask/index.ts)
+- Implementation [client/shell/useTask/index.ts](../../../../../client/shell/useTask/index.ts)
 
 **Related modules** · [Application shell and page orchestration](../App/README.md) · [First-run workflow](../../setup/SetupWizard/README.md) · [Passphrase custody](../../setup/RecoveryPassphrase/README.md) · [Account editor](../../setup/EditAccountDialog/README.md) · [Access and Omni page selection](../../access/AccessPages/README.md) · [Public URL administration](../../access/PublicUrls/README.md) · [Connection and repair workflow](../../access/OmniSetup/README.md) · [New Omni configuration](../../access/OmniBootstrap/README.md) · [Destination and frequency controls](../../backups/BackupSetup/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Start with an old notice, then fail a new task. Expect the notice cleared, busy reset and one failure channel. Callers cannot infer success from work resolving.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

@@ -3,7 +3,7 @@ import {
   backupTime,
   backupDate,
   scheduleFrequency,
-} from "../../../src/client/backups/backupPresentation";
+} from "../../../client/backups/backupPresentation";
 
 it("reads the timestamp only from recognized server archive names", () => {
   expect(backupTime("companion-1794078000-abc123ef.tcb")?.toISOString()).toBe(

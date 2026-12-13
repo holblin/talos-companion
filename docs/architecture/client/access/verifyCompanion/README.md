@@ -16,7 +16,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [web/src/client/access/verifyCompanion/index.ts](../../../../../web/src/client/access/verifyCompanion/index.ts)
+- Implementation [client/access/verifyCompanion/index.ts](../../../../../client/access/verifyCompanion/index.ts)
 
 **Related modules** · [JSON transport](../../shell/api/README.md) · [Connection and repair workflow](../OmniSetup/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md)
 
@@ -24,4 +24,4 @@ flowchart TD
 
 Abort while waiting and expect false with no callback. Simulate a transient failure then success and ensure the callback fires once.
 
-**Related tests** · [verifyCompanion.test.tsx](../../../../../web/delivery/verification/vitest/verifyCompanion.test.tsx)
+**Related tests** · [verifyCompanion.test.tsx](../../../../../delivery/verification/vitest/verifyCompanion.test.tsx)

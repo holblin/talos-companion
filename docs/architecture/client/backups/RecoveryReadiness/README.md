@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/backups/RecoveryReadiness/index.tsx](../../../../../web/src/client/backups/RecoveryReadiness/index.tsx)
+- Implementation [client/backups/RecoveryReadiness/index.tsx](../../../../../client/backups/RecoveryReadiness/index.tsx)
 
 **Related modules** · [Destination and frequency controls](../BackupSetup/README.md) · [Backup display values](../backupPresentation/README.md) · [Shared layout styles](../../components/layout/README.md) · [Archive creation and restore](../../../server/storage/backup/README.md)
 
@@ -23,4 +23,4 @@ flowchart LR
 
 Reverse the input list and expect the same newest file. Configure a remote target without any local files and retain the empty-file warning.
 
-**Related tests** · [recoveryReadiness.test.tsx](../../../../../web/delivery/verification/vitest/recoveryReadiness.test.tsx)
+**Related tests** · [recoveryReadiness.test.tsx](../../../../../delivery/verification/vitest/recoveryReadiness.test.tsx)

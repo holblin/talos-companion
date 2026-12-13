@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/Panel/index.tsx](../../../../../web/src/client/components/Panel/index.tsx)
+- Implementation [client/components/Panel/index.tsx](../../../../../client/components/Panel/index.tsx)
 
 **Related modules** · [Shared layout styles](../layout/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Navigate to an identified panel and focus it. Verify a supplied custom label remains the accessible name when the title differs.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

@@ -28,4 +28,4 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/main.rs](../../../src/server/main.rs)
+- Implementation [server/main.rs](../../../server/main.rs)

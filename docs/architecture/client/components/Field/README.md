@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/Field/index.tsx](../../../../../web/src/client/components/Field/index.tsx)
+- Implementation [client/components/Field/index.tsx](../../../../../client/components/Field/index.tsx)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [First-run workflow](../../setup/SetupWizard/README.md) · [Account editor](../../setup/EditAccountDialog/README.md) · [Public URL administration](../../access/PublicUrls/README.md) · [New Omni configuration](../../access/OmniBootstrap/README.md) · [Destination and frequency controls](../../backups/BackupSetup/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Use zero and a minimum bound in a numeric field. Ensure the callback yields a string and scrolling does not alter the value.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

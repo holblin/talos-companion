@@ -52,6 +52,12 @@ See [Docker Hub publishing and Unraid template preparation](docs/publishing.md) 
 
 ## Development with mise
 
+Run the development commands from the repository root. The [server](server/),
+[client](client/) and [delivery tools](delivery/) mirror the folders in the
+[architecture handbook](docs/architecture/README.md). For example,
+[server/identity/auth](server/identity/auth/) implements the
+[account and session specification](docs/architecture/server/identity/auth/README.md).
+
 Install [mise](https://mise.jdx.dev/), then:
 
 ```sh
@@ -111,7 +117,7 @@ Changing variants preserves appdata but stops any connector omitted from the new
 
 The interface uses React Spectrum S2 for accessible controls, forms, navigation,
 file selection, and recovery tables. Responsive layouts use S2's build-time
-`style()` macro in `web/src/client/components/layout/index.ts`, including explicit native HTML typography
+`style()` macro in `client/components/layout/index.ts`, including explicit native HTML typography
 through `documentClass()`. There is no app-owned CSS file. The only CSS import is
 Spectrum's standard `page.css`; the macro plugin runs before React in Vite and
 emits one shared CSS bundle.
@@ -121,7 +127,7 @@ and polish. It is available to Codex on the next turn. Run its mechanical check
 from the repository root on Windows:
 
 ```powershell
-.agents/skills/impeccable/scripts/impeccable.cmd detect --json web/src
+.agents/skills/impeccable/scripts/impeccable.cmd detect --json client
 ```
 
 The installation does not enable automatic agent hooks. See
@@ -143,7 +149,7 @@ serialization, and logout. They do not replace visual browser checks.
 
 `npm ci` applies narrow declaration-only compatibility fixes for React Aria's
 duplicate DOM properties under `exactOptionalPropertyTypes` and the macro
-plugin's unused bundler types. See `web/delivery/build/web-build/patch-dependency-types.mjs` when
+plugin's unused bundler types. See `delivery/build/web-build/patch-dependency-types.mjs` when
 upgrading these dependencies. `skipLibCheck` remains disabled.
 The server CSP permits React Aria's two fixed runtime style blocks by hash;
 frontend tests verify those hashes against the installed dependency.
@@ -189,7 +195,7 @@ Public URLs are configured in the setup wizard and Companion access UI. Setup re
 | `SETUP_TOKEN` | generated on fresh installation | Optional override protecting setup and restore. Minimum 24 characters; otherwise persisted privately in `/data/setup-token`. |
 | `BACKUP_PASSPHRASE` | generated on fresh installation | Optional override encrypting new backups. Minimum 16 characters; otherwise persisted privately in `/data/backup-passphrase`. Save a separate recovery copy. |
 | `DATA_DIR` | `data` (`/data` in Docker) | State, S3 receiver files, and recovery files. |
-| `WEB_DIR` | `web/dist` (`/web` in Docker) | Compiled frontend. |
+| `WEB_DIR` | `dist/client` (`/web` in Docker) | Compiled frontend. |
 | `LISTEN_ADDR` | `0.0.0.0:8080` | Shared Web/API/OIDC and authenticated S3 listener. S3 becomes available after setup. |
 | `MOUNTED_BACKUP_DIR` | unset | Legacy additional local directory; new host mounts should use /data/backups with Local storage. |
 

@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [src/server/storage/backup_format/mod.rs](../../../../../src/server/storage/backup_format/mod.rs)
+- Implementation [server/storage/backup_format/mod.rs](../../../../../server/storage/backup_format/mod.rs)
 
 **Related modules** · [Archive creation and restore](../backup/README.md)
 

@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import BackupDestinations, {
   BackupFrequency,
-} from "../../../src/client/backups/BackupSetup";
+} from "../../../client/backups/BackupSetup";
 
 const overview = {
   issuer: "https://companion.example.test",

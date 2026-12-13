@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/setup/RecoveryPassphrase/index.tsx](../../../../../web/src/client/setup/RecoveryPassphrase/index.tsx)
+- Implementation [client/setup/RecoveryPassphrase/index.tsx](../../../../../client/setup/RecoveryPassphrase/index.tsx)
 
 **Related modules** · [Shared layout styles](../../components/layout/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [JSON transport](../../shell/api/README.md) · [Owner recovery](../../../server/identity/recovery/README.md)
 
@@ -23,4 +23,4 @@ flowchart LR
 
 Uncheck saved status and verify the secret can be viewed again. Fail recipient lookup and verify the wizard still allows manual key entry.
 
-**Related tests** · [recovery.mjs](../../../../../delivery/verification/http/recovery.mjs) · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [recovery.mjs](../../../../../delivery/verification/http/recovery.mjs) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

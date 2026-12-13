@@ -17,7 +17,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/runtime/main/mod.rs](../../../../../src/server/runtime/main/mod.rs)
+- Implementation [server/runtime/main/mod.rs](../../../../../server/runtime/main/mod.rs)
 
 **Related modules** · [Application state](../model/README.md) · [Backup schedule](../../storage/settings/README.md) · [Connector control protocol](../../access/connections/README.md) · [HTTPS access and issuer selection](../../access/companion_setup/README.md) · [S3 receiver](../../storage/receiver/README.md)
 
@@ -30,4 +30,4 @@ flowchart TD
 
 Deep-link to a client view, then request the overview without a session. Expect the app shell for the first request and denial for the second. A successful health probe alone says nothing about remote storage.
 
-**Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [csp.test.tsx](../../../../../web/delivery/verification/vitest/csp.test.tsx)
+**Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [csp.test.tsx](../../../../../delivery/verification/vitest/csp.test.tsx)

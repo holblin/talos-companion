@@ -40,7 +40,7 @@ That result is separate from the visual and interaction review below.
   column gets twice the flexible width. Mobile retains downloadable file cards.
 - **P2 — Split styling system:** global CSS selectors owned document typography,
   brand details, secrets, and setup progress. App-owned CSS was deleted and
-  replaced with `style()` macros in `web/src/client/components/layout/index.ts`, applied explicitly to
+  replaced with `style()` macros in `client/components/layout/index.ts`, applied explicitly to
   native elements through `documentClass()`. S2's own `page.css` remains the
   standard package reset. Setup progress has an explicit current-step style;
   programmatic heading focus does not draw a decorative box.

@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/shell/router/index.tsx](../../../../../web/src/client/shell/router/index.tsx)
+- Implementation [client/shell/router/index.tsx](../../../../../client/shell/router/index.tsx)
 
 **Related modules** · [Shared layout styles](../../components/layout/README.md) · [Application shell and page orchestration](../App/README.md) · [Destination registry](../navigation/README.md)
 
@@ -23,4 +23,4 @@ flowchart LR
 
 Open an unknown path and use the return link. Check direct loading and back navigation for a known destination against the server shell routes.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

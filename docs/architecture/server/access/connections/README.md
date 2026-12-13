@@ -54,7 +54,7 @@ Cleanup rejects LAN, unavailable providers, concurrent cleanup and active author
 
 ## Implementation
 
-- Implementation [src/server/access/connections/mod.rs](../../../../../src/server/access/connections/mod.rs)
+- Implementation [server/access/connections/mod.rs](../../../../../server/access/connections/mod.rs)
 
 **Related modules** · [Provider lifecycle and proxy](../connection_agent/README.md) · [Omni configuration lifecycle](../../integration/omni/README.md) · [Application state](../../runtime/model/README.md)
 

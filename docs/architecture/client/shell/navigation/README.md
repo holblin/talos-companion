@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/shell/navigation/index.ts](../../../../../web/src/client/shell/navigation/index.ts)
+- Implementation [client/shell/navigation/index.ts](../../../../../client/shell/navigation/index.ts)
 
 **Related modules** · [Route tree](../router/README.md) · [Application shell and page orchestration](../App/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Change a destination in a test branch and verify every menu entry and direct URL still resolves, including change-password.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

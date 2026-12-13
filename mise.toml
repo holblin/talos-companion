@@ -7,18 +7,15 @@ gitleaks = "8.30.1"
 RUST_BACKTRACE = "1"
 
 [tasks."web:install"]
-dir = "web"
 run = "npm ci"
 
 [tasks."secrets:check"]
 run = "gitleaks git --redact=100 --log-opts=--all ."
 
 [tasks."web:dev"]
-dir = "web"
 run = "npm run dev -- --host 127.0.0.1"
 
 [tasks."web:build"]
-dir = "web"
 run = "npm run build"
 
 [tasks.dev]
@@ -28,11 +25,9 @@ run = "cargo run"
 run = ["cargo test --all-targets --locked", "cargo build --locked", "node --test delivery/verification/http/omni-bootstrap.mjs delivery/verification/http/accounts.mjs delivery/verification/http/docker-interface.mjs delivery/verification/http/network-backup.mjs delivery/verification/http/integration.mjs delivery/verification/http/streaming.mjs delivery/verification/http/recovery.mjs delivery/verification/http/connections.mjs delivery/verification/http/companion-setup.mjs delivery/verification/http/public-urls.mjs"]
 
 [tasks."web:check"]
-dir = "web"
 run = ["npm run format:check", "npm run build", "npm test"]
 
 [tasks."web:fmt"]
-dir = "web"
 run = "npm run format"
 
 [tasks.fmt]

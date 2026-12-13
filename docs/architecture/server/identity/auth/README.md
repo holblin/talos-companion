@@ -15,7 +15,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/identity/auth/mod.rs](../../../../../src/server/identity/auth/mod.rs)
+- Implementation [server/identity/auth/mod.rs](../../../../../server/identity/auth/mod.rs)
 
 **Related modules** · [Application state](../../runtime/model/README.md) · [Owner recovery](../recovery/README.md) · [Connector control protocol](../../access/connections/README.md)
 

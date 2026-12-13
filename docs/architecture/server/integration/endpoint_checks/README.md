@@ -18,7 +18,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/integration/endpoint_checks/mod.rs](../../../../../src/server/integration/endpoint_checks/mod.rs)
+- Implementation [server/integration/endpoint_checks/mod.rs](../../../../../server/integration/endpoint_checks/mod.rs)
 
 **Related modules** · [HTTPS access and issuer selection](../../access/companion_setup/README.md) · [S3 receiver](../../storage/receiver/README.md) · [Omni configuration lifecycle](../omni/README.md)
 

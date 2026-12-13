@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/ContextHelp/index.tsx](../../../../../web/src/client/components/ContextHelp/index.tsx)
+- Implementation [client/components/ContextHelp/index.tsx](../../../../../client/components/ContextHelp/index.tsx)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [Access and Omni page selection](../../access/AccessPages/README.md) · [Destination and frequency controls](../../backups/BackupSetup/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Toggle using the keyboard and confirm expanded state and content agree for both initial settings.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

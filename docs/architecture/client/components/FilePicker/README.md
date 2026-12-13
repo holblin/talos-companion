@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/FilePicker/index.tsx](../../../../../web/src/client/components/FilePicker/index.tsx)
+- Implementation [client/components/FilePicker/index.tsx](../../../../../client/components/FilePicker/index.tsx)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [First-run workflow](../../setup/SetupWizard/README.md) · [Connection and repair workflow](../../access/OmniSetup/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Select a long filename then clear the controlled value. Verify the status changes and that the trigger does not submit its parent form.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

@@ -17,7 +17,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [web/src/client/shell/App/index.tsx](../../../../../web/src/client/shell/App/index.tsx)
+- Implementation [client/shell/App/index.tsx](../../../../../client/shell/App/index.tsx)
 
 **Related modules** · [Document section](../../components/Panel/README.md) · [Shared layout styles](../../components/layout/README.md) · [Destructive action confirmation](../../components/RemoveAction/README.md) · [Account editor](../../setup/EditAccountDialog/README.md) · [Single file selection](../../components/FilePicker/README.md) · [Destination and frequency controls](../../backups/BackupSetup/README.md) · [Form field adapter](../../components/Field/README.md) · [Credential display](../../components/Secret/README.md) · [Table sorting](../../components/tableSorting/README.md) · [Destination registry](../navigation/README.md) · [Query cache policy](../query/README.md) · [Mutation feedback](../useTask/README.md) · [JSON transport](../api/README.md) · [Query feedback](../../components/QueryNotice/README.md) · [Recovery summary](../../backups/RecoveryReadiness/README.md) · [Contextual disclosure](../../components/ContextHelp/README.md) · [Backup display values](../../backups/backupPresentation/README.md) · [First-run workflow](../../setup/SetupWizard/README.md) · [Access and Omni page selection](../../access/AccessPages/README.md) · [Recovery file table](../../backups/BackupTable/README.md) · [Setup, sessions and accounts](../../../server/identity/auth/README.md) · [Owner recovery](../../../server/identity/recovery/README.md) · [Process and HTTP routing](../../../server/runtime/main/README.md) · [Backup schedule](../../../server/storage/settings/README.md) · [Omni identity provider](../../../server/identity/oidc/README.md) · [Archive creation and restore](../../../server/storage/backup/README.md) · [Recovery material vault](../../../server/storage/vault/README.md)
 
@@ -25,4 +25,4 @@ flowchart TD
 
 Load the accounts URL as a member and check privileged data is unavailable. Sign out after viewing credentials and confirm the sign-in surface replaces the admin view.
 
-**Related tests** · [accounts.mjs](../../../../../delivery/verification/http/accounts.mjs) · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [accounts.mjs](../../../../../delivery/verification/http/accounts.mjs) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

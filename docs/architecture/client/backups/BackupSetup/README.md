@@ -16,7 +16,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [web/src/client/backups/BackupSetup/index.tsx](../../../../../web/src/client/backups/BackupSetup/index.tsx)
+- Implementation [client/backups/BackupSetup/index.tsx](../../../../../client/backups/BackupSetup/index.tsx)
 
 **Related modules** · [Document section](../../components/Panel/README.md) · [Access and Omni page selection](../../access/AccessPages/README.md) · [Form field adapter](../../components/Field/README.md) · [JSON transport](../../shell/api/README.md) · [Shared layout styles](../../components/layout/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [Contextual disclosure](../../components/ContextHelp/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md) · [Network share destination](../../../server/storage/network_backup/README.md) · [Archive creation and restore](../../../server/storage/backup/README.md) · [Google Drive destination](../../../server/storage/drive/README.md)
 
@@ -24,4 +24,4 @@ flowchart TD
 
 Attempt to save an unreachable share and display the failed probe. Return from Google consent and verify the connection state before scheduling.
 
-**Related tests** · [network-backup.mjs](../../../../../delivery/verification/http/network-backup.mjs) · [backups.test.tsx](../../../../../web/delivery/verification/vitest/backups.test.tsx)
+**Related tests** · [network-backup.mjs](../../../../../delivery/verification/http/network-backup.mjs) · [backups.test.tsx](../../../../../delivery/verification/vitest/backups.test.tsx)

@@ -23,7 +23,7 @@ it("allows Spectrum fonts only from the bundled stylesheet's font host", () => {
   ];
   expect(origins).toEqual(["https://use.typekit.net"]);
   const server = readFileSync(
-    resolve(directory, "../../../../src/server/runtime/main/mod.rs"),
+    resolve(directory, "../../../server/runtime/main/mod.rs"),
     "utf8",
   );
   expect(server).toContain(`font-src 'self' ${origins.join(" ")};`);
@@ -51,7 +51,7 @@ it.each(["interactions/usePress", "overlays/usePreventScroll"])(
     expect(css.includes("${")).toBe(false);
     const hash = createHash("sha256").update(css).digest("base64");
     const server = readFileSync(
-      resolve(directory, "../../../../src/server/runtime/main/mod.rs"),
+      resolve(directory, "../../../server/runtime/main/mod.rs"),
       "utf8",
     );
     expect(server).toContain(`'sha256-${hash}'`);

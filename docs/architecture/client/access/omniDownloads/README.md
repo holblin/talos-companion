@@ -13,7 +13,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/access/omniDownloads/index.ts](../../../../../web/src/client/access/omniDownloads/index.ts)
+- Implementation [client/access/omniDownloads/index.ts](../../../../../client/access/omniDownloads/index.ts)
 
 **Related modules** · [Connection and repair workflow](../OmniSetup/README.md) · [New Omni configuration](../OmniBootstrap/README.md)
 
@@ -21,4 +21,4 @@ flowchart LR
 
 Reject a failed response without triggering a download. On success click once and revoke the object URL after dispatch.
 
-**Related tests** · [omni.test.tsx](../../../../../web/delivery/verification/vitest/omni.test.tsx)
+**Related tests** · [omni.test.tsx](../../../../../delivery/verification/vitest/omni.test.tsx)

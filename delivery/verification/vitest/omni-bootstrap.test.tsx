@@ -3,10 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "@react-spectrum/s2/Provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
-import { OmniConfiguration } from "../../../src/client/access/AccessPages";
-import { downloadOmni } from "../../../src/client/access/omniDownloads";
+import { OmniConfiguration } from "../../../client/access/AccessPages";
+import { downloadOmni } from "../../../client/access/omniDownloads";
 
-vi.mock("../../../src/client/access/omniDownloads", () => ({
+vi.mock("../../../client/access/omniDownloads", () => ({
   downloadOmni: vi.fn().mockResolvedValue(undefined),
 }));
 const config = {

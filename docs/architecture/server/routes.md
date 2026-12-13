@@ -2,7 +2,7 @@
 
 # HTTP route catalog
 
-This table covers literal Axum registrations in the [main router](../../../src/server/runtime/main/mod.rs) and [S3 router](../../../src/server/storage/receiver/mod.rs). ANY delegates method handling to s3s. The inline health response is a liveness signal. Static assets and explicit SPA deep links use services outside this table.
+This table covers literal Axum registrations in the [main router](../../../server/runtime/main/mod.rs) and [S3 router](../../../server/storage/receiver/mod.rs). ANY delegates method handling to s3s. The inline health response is a liveness signal. Static assets and explicit SPA deep links use services outside this table.
 
 Use the owner link for behavior and the handler name for request and response types. A path prefix alone does not determine authorization. Setup checks use a token, session mutations use the request marker and origin checks, OAuth callbacks use protocol-specific state, and bucket operations use S3 authentication.
 

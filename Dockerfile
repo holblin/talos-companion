@@ -29,19 +29,21 @@ ENV MISE_YES=1
 WORKDIR /src
 COPY mise.toml mise.lock ./
 RUN mise trust && mise install && mise exec -- rustup target add x86_64-unknown-linux-musl
-COPY web/package.json web/package-lock.json ./web/
-COPY web/delivery/build/web-build ./web/delivery/build/web-build
-RUN mise exec -- npm ci --prefix web
+COPY package.json package-lock.json ./
+COPY delivery/build/web-build ./delivery/build/web-build
+RUN mise exec -- npm ci
 COPY Cargo.toml Cargo.lock ./
-COPY src ./src
+COPY server ./server
 COPY deploy/unraid/omni-config.example.yaml ./deploy/unraid/omni-config.example.yaml
-COPY web ./web
+COPY eslint.config.mjs tsconfig.json vite.config.ts vitest.config.ts ./
+COPY delivery/verification/vitest ./delivery/verification/vitest
+COPY client ./client
 RUN mise run web:build \
     && mise exec -- cargo build --release --locked --target x86_64-unknown-linux-musl \
     && mkdir -p /out/web /out/data \
     && chown 99:100 /out/data && chmod 700 /out/data \
     && install -m 755 target/x86_64-unknown-linux-musl/release/talos-companion /out/talos-companion \
-    && cp -R web/dist/. /out/web/
+    && cp -R dist/client/. /out/web/
 
 # Select a connector bundle at build time. The final COPY flattens this bundle
 # into one reusable layer, followed by a separate application layer.

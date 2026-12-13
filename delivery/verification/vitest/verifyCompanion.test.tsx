@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { waitForCompanion } from "../../../src/client/access/verifyCompanion";
+import { waitForCompanion } from "../../../client/access/verifyCompanion";
 
 const endpoints = {
   profile: "cloudflare" as const,

@@ -7,11 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run lint && npm run typecheck && vite build",
-    "lint": "eslint src delivery/verification/vitest vite.config.ts vitest.config.ts --max-warnings 0",
+    "lint": "eslint client delivery/verification/vitest vite.config.ts vitest.config.ts --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "format": "prettier --write src delivery vite.config.ts vitest.config.ts eslint.config.mjs tsconfig.json",
-    "format:check": "prettier --check src delivery vite.config.ts vitest.config.ts eslint.config.mjs tsconfig.json",
+    "format": "prettier --write \"client/**/*.{ts,tsx}\" delivery/build/web-build delivery/verification/vitest vite.config.ts vitest.config.ts eslint.config.mjs tsconfig.json",
+    "format:check": "prettier --check \"client/**/*.{ts,tsx}\" delivery/build/web-build delivery/verification/vitest vite.config.ts vitest.config.ts eslint.config.mjs tsconfig.json",
     "postinstall": "node delivery/build/web-build/patch-dependency-types.mjs",
     "test": "vitest run",
     "test:watch": "vitest"

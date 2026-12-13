@@ -15,7 +15,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/identity/oidc/mod.rs](../../../../../src/server/identity/oidc/mod.rs)
+- Implementation [server/identity/oidc/mod.rs](../../../../../server/identity/oidc/mod.rs)
 
 **Related modules** · [Setup, sessions and accounts](../auth/README.md) · [Application state](../../runtime/model/README.md)
 

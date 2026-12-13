@@ -15,7 +15,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/QueryNotice/index.tsx](../../../../../web/src/client/components/QueryNotice/index.tsx)
+- Implementation [client/components/QueryNotice/index.tsx](../../../../../client/components/QueryNotice/index.tsx)
 
 **Related modules** · [Shared layout styles](../layout/README.md)
 
@@ -23,4 +23,4 @@ flowchart LR
 
 Simulate loading followed by a failed query and then success. Verify stale feedback disappears on recovery.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

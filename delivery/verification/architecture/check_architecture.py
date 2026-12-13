@@ -11,16 +11,10 @@ DOCS = ROOT / "docs/architecture"
 
 
 def module_directory(source):
-    """Strip the language package root while retaining the handbook hierarchy."""
-    if source.is_relative_to("src"):
-        return source.parent.relative_to("src")
-    if source.is_relative_to("web/src"):
-        return source.parent.relative_to("web/src")
-    if source.is_relative_to("web/delivery"):
-        return source.parent.relative_to("web")
+    """Match application and delivery folders directly to handbook folders."""
     if source.is_relative_to("delivery/verification/http/fixtures"):
         return Path("delivery/verification/http")
-    if source.is_relative_to("delivery"):
+    if source.parts[0] in {"server", "client", "delivery"}:
         return source.parent
     return None  # Tool-specific manifests, workflow definitions and deployment assets.
 
@@ -28,7 +22,7 @@ def module_directory(source):
 def routes():
     """Read literal Axum registrations, including chained method routers."""
     for subsystem, module in (("runtime", "main"), ("storage", "receiver")):
-        source = (ROOT / "src/server" / subsystem / module / "mod.rs").read_text(encoding="utf-8")
+        source = (ROOT / "server" / subsystem / module / "mod.rs").read_text(encoding="utf-8")
         for block in source.split(".route(")[1:]:
             # Exclude service setup and unrelated functions after the last route.
             block = re.split(r"\n    }|\n}|\n        \.(?:layer|with_state|merge)\(", block)[0]
@@ -75,9 +69,10 @@ def check():
 
     sources = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--",
-         "src", "web/src", "delivery", "web/delivery", "deploy",
+         "server", "client", "delivery", "deploy",
          ".github/workflows", "Dockerfile", "compose.yaml", "mise.toml", "Cargo.toml",
-         "web/*.json", "web/*.mjs", "web/*.ts", "web/index.html"],
+         "package.json", "package-lock.json", "tsconfig.json", "eslint.config.mjs",
+         "vite.config.ts", "vitest.config.ts"],
         cwd=ROOT, text=True,
     )
     for name in set(sources.splitlines()) | set(owners):

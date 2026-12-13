@@ -18,7 +18,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 // React Aria inserts two fixed styles for touch gestures and modal scrolling.
 // Hashes allow only those blocks, without permitting arbitrary inline styles.
-// web/delivery/verification/vitest/csp.test.tsx checks these against the pinned dependency source.
+// delivery/verification/vitest/csp.test.tsx checks these against the pinned dependency source.
 const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'self'; style-src 'self' ",
     "'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o=' ",
@@ -70,7 +70,7 @@ fn frontend_routes<S: Clone + Send + Sync + 'static>(static_dir: &str) -> Router
 }
 
 fn router(app: App) -> Router {
-    let static_dir = std::env::var("WEB_DIR").unwrap_or("web/dist".into());
+    let static_dir = std::env::var("WEB_DIR").unwrap_or("dist/client".into());
     Router::new()
         .merge(frontend_routes(&static_dir))
         .route("/healthz", get(|| async { Json(json!({"ok":true})) }))

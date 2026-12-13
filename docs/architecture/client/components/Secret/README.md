@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/Secret/index.tsx](../../../../../web/src/client/components/Secret/index.tsx)
+- Implementation [client/components/Secret/index.tsx](../../../../../client/components/Secret/index.tsx)
 
 **Related modules** · [Shared layout styles](../layout/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Deny clipboard access and verify a useful error without exposing the secret in a toast. Toggle reveal and hide again.
 
-**Related tests** · [secret.test.tsx](../../../../../web/delivery/verification/vitest/secret.test.tsx)
+**Related tests** · [secret.test.tsx](../../../../../delivery/verification/vitest/secret.test.tsx)

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "@react-spectrum/s2/Provider";
 import { ToastQueue } from "@react-spectrum/s2/Toast";
 import { expect, it, vi } from "vitest";
-import Secret from "../../../src/client/components/Secret";
+import Secret from "../../../client/components/Secret";
 
 const value = "private-test-value";
 

@@ -15,7 +15,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/integration/omni/mod.rs](../../../../../src/server/integration/omni/mod.rs)
+- Implementation [server/integration/omni/mod.rs](../../../../../server/integration/omni/mod.rs)
 
 **Related modules** · [Endpoint verification](../endpoint_checks/README.md) · [Application state](../../runtime/model/README.md) · [Recovery material vault](../../storage/vault/README.md)
 
@@ -37,4 +37,4 @@ flowchart TD
 
 Modify the source after preview and reject stale apply. Compare generated fields against the pinned Omni schema. Check that unrelated settings survive and downloaded secrets stay out of status summaries.
 
-**Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [omni-bootstrap.mjs](../../../../../delivery/verification/http/omni-bootstrap.mjs) · [omni-bootstrap.test.tsx](../../../../../web/delivery/verification/vitest/omni-bootstrap.test.tsx)
+**Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [omni-bootstrap.mjs](../../../../../delivery/verification/http/omni-bootstrap.mjs) · [omni-bootstrap.test.tsx](../../../../../delivery/verification/vitest/omni-bootstrap.test.tsx)

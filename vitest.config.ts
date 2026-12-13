@@ -4,6 +4,7 @@ import viteConfig from "./vite.config.ts";
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    root: ".",
     plugins: [
       {
         // Macros emit virtual CSS that is not persisted across test-worker restarts.

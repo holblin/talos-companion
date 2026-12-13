@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "@react-spectrum/s2/Provider";
 import { expect, it, vi } from "vitest";
-import RecoveryReadiness from "../../../src/client/backups/RecoveryReadiness";
-import type { NetworkShare } from "../../../src/client/backups/BackupSetup";
+import RecoveryReadiness from "../../../client/backups/RecoveryReadiness";
+import type { NetworkShare } from "../../../client/backups/BackupSetup";
 
 const overview = {
   settings: {

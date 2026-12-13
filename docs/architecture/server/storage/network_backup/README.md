@@ -14,7 +14,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/storage/network_backup/mod.rs](../../../../../src/server/storage/network_backup/mod.rs)
+- Implementation [server/storage/network_backup/mod.rs](../../../../../server/storage/network_backup/mod.rs)
 
 **Related modules** · [Application state](../../runtime/model/README.md) · [Setup, sessions and accounts](../../identity/auth/README.md) · [Retention policy](../retention/README.md)
 

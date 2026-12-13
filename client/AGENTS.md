@@ -1,6 +1,6 @@
 # Frontend conventions
 
-Use the installed `react-spectrum-s2` skill for changes in `web/` and `spectrum-audit` for S2 audits. Read the relevant component reference before changing composition.
+Use the installed `react-spectrum-s2` skill for changes in `client/` and `spectrum-audit` for S2 audits. Read the relevant component reference before changing composition.
 
 Follow the durable preferences and proposal decisions in [docs/ui-decisions.md](../docs/ui-decisions.md). UI-10 (persisting table widths/sort order) is deferred and must not be implemented without a future explicit selection.
 

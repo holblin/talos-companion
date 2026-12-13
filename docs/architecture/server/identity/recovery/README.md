@@ -14,7 +14,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/identity/recovery/mod.rs](../../../../../src/server/identity/recovery/mod.rs)
+- Implementation [server/identity/recovery/mod.rs](../../../../../server/identity/recovery/mod.rs)
 
 **Related modules** · [Application state](../../runtime/model/README.md) · [Setup, sessions and accounts](../auth/README.md)
 

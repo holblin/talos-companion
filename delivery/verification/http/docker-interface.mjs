@@ -14,7 +14,7 @@ const sorted=values=>[...values].sort();
 test('the image and receiver use only the shared listener',()=>{
   assert.match(read('Dockerfile'),/^EXPOSE 8080$/m);
   assert.doesNotMatch(read('Dockerfile'),/S3_LISTEN_ADDR/);
-  assert.doesNotMatch(read('src/server/storage/receiver/mod.rs'),/TcpListener|S3_LISTEN_ADDR/);
+  assert.doesNotMatch(read('server/storage/receiver/mod.rs'),/TcpListener|S3_LISTEN_ADDR/);
 });
 
 for(const [file,variables,environment] of [

@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/components/RemoveAction/index.tsx](../../../../../web/src/client/components/RemoveAction/index.tsx)
+- Implementation [client/components/RemoveAction/index.tsx](../../../../../client/components/RemoveAction/index.tsx)
 
 **Related modules** · [Application shell and page orchestration](../../shell/App/README.md) · [Public URL administration](../../access/PublicUrls/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Cancel once and verify the callback never runs. Confirm once and expect one invocation. A disabled action must remain inert.
 
-**Related tests** · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

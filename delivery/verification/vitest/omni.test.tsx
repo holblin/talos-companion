@@ -9,8 +9,8 @@ import {
   CompanionAccess,
   OmniConfiguration,
   type AccessMethod,
-} from "../../../src/client/access/AccessPages";
-import type { Integration } from "../../../src/client/access/OmniSetup";
+} from "../../../client/access/AccessPages";
+import type { Integration } from "../../../client/access/OmniSetup";
 
 const local: Integration = {
   profile: "lan",

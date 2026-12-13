@@ -14,7 +14,7 @@ flowchart TD
 
 ## Implementation
 
-- Implementation [src/server/storage/settings/mod.rs](../../../../../src/server/storage/settings/mod.rs)
+- Implementation [server/storage/settings/mod.rs](../../../../../server/storage/settings/mod.rs)
 
 **Related modules** · [Archive creation and restore](../backup/README.md) · [Retention policy](../retention/README.md) · [Setup, sessions and accounts](../../identity/auth/README.md)
 

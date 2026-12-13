@@ -14,7 +14,7 @@ flowchart LR
 
 ## Implementation
 
-- Implementation [web/src/client/setup/SetupWizard/index.tsx](../../../../../web/src/client/setup/SetupWizard/index.tsx)
+- Implementation [client/setup/SetupWizard/index.tsx](../../../../../client/setup/SetupWizard/index.tsx)
 
 **Related modules** · [Shared layout styles](../../components/layout/README.md) · [Single file selection](../../components/FilePicker/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [Form field adapter](../../components/Field/README.md) · [JSON transport](../../shell/api/README.md) · [Passphrase custody](../RecoveryPassphrase/README.md) · [Setup, sessions and accounts](../../../server/identity/auth/README.md) · [Archive creation and restore](../../../server/storage/backup/README.md)
 
@@ -22,4 +22,4 @@ flowchart LR
 
 Try an invalid token and remain before protected setup data. Restore using a different archive passphrase from the new installation secret and verify the correct values reach the server.
 
-**Related tests** · [recovery.mjs](../../../../../delivery/verification/http/recovery.mjs) · [frontend.test.tsx](../../../../../web/delivery/verification/vitest/frontend.test.tsx)
+**Related tests** · [recovery.mjs](../../../../../delivery/verification/http/recovery.mjs) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)

@@ -59,7 +59,7 @@ Review [archive compatibility](../../storage/storage.md) when changing a seriali
 
 ## Implementation
 
-- Implementation [src/server/runtime/model/mod.rs](../../../../../src/server/runtime/model/mod.rs)
+- Implementation [server/runtime/model/mod.rs](../../../../../server/runtime/model/mod.rs)
 
 **Related modules** · [Backup schedule](../../storage/settings/README.md) · [Network share destination](../../storage/network_backup/README.md) · [Omni configuration lifecycle](../../integration/omni/README.md)
 
