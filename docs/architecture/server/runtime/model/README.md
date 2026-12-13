@@ -45,13 +45,14 @@ classDiagram
         profile
         companion_url
         omni_url
-        s3_endpoint
     }
     class Memory {
         drive_states
         attempts
     }
 ```
+
+The serialized integration retains `s3_endpoint` for older readers. On write it equals `companion_url`. On read the legacy value is ignored, including during restore.
 
 This view groups logical ownership. NetworkConfig represents the network backup module’s Config. App clones share handles. The Store lock protects optional initialized state, the memory mutex protects sessions and grants, and watch channels distribute issuer and settings changes. The issuer starts from a non-empty stored Companion URL, then PUBLIC_URL, then the localhost default.
 

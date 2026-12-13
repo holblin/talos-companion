@@ -40,7 +40,7 @@ to repeat its live verification. To update a saved Companion URL, open **Manage*
 expand **Advanced settings**, edit **Companion HTTPS address**, and choose **Save
 access method**. For Cloudflare, saving creates DNS for a subdomain of the approved
 zone and adds its route to the existing tunnel, preserving old hostnames and the
-Omni and backup endpoints. Conflicting DNS records are not overwritten.
+Omni address. The backup endpoint follows the chosen Companion URL. Conflicting DNS records are not overwritten.
 For Tailscale, saving renames the device within its current tailnet and updates
 all three HTTPS endpoints. The old Tailscale hostname stops working. If it is
 Omni’s active issuer, select another verified access method for Omni first.
@@ -132,8 +132,8 @@ S3 configuration, restart Omni and retest. Keep LAN access throughout.
    OpenID discovery and token issuance immediately, without restarting Companion.
    Outstanding authorization codes are revoked when the issuer changes.
 2. **Find Omni.** Confirm or enter your existing Omni address. The selected method
-   fills in the Companion and backup endpoints automatically. For a private Omni
-   CA, paste its public PEM certificate in Advanced settings.
+   uses one Companion address for sign-in and the backup receiver. For a private Omni
+   CA, fetch and verify its fingerprint or select the public root PEM file.
 3. **Check and configure.** Verify Companion, Omni and S3, save the network, preview
    and download the Omni overlay and S3 resource, and register its callback. Apply
    the files to Omni, restart Omni, test sign-in and make a real backup. Existing
@@ -143,9 +143,11 @@ Companion advertises one canonical OIDC issuer even when it has multiple HTTPS
 addresses. Browser access through another configured method does not change it.
 Network checks do not claim that a remote Omni server has applied its configuration.
 Companion has no host Docker socket or remote Omni administration credentials.
-Manual endpoint overrides, imports and credentials remain under Advanced settings.
-The Companion issuer is chosen from the access catalogue rather than edited in
-Omni’s service-address overrides.
+Advanced settings allow changing the advertised Omni address. Choose the Companion
+issuer in the access catalogue. Its scheme, hostname and port also identify the S3 receiver.
+Older settings with a separate receiver hostname or port are normalized on read.
+If Omni already uses an older S3 resource, download and apply the updated resource
+and confirm a new snapshot before retiring any old DNS route.
 
 ## Local HTTPS
 

@@ -22,12 +22,44 @@ pub enum Profile {
     Tailscale,
 }
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(from = "IntegrationWire", into = "IntegrationWire")]
 pub struct Integration {
     pub profile: Profile,
     pub companion_url: String,
     pub omni_url: String,
-    pub s3_endpoint: String,
+}
+
+// Keep old state, archives and clients readable, but never let a legacy S3
+// hostname choose a destination for signed requests or exported credentials.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct IntegrationWire {
+    profile: Profile,
+    companion_url: String,
+    omni_url: String,
+    #[serde(default)]
+    s3_endpoint: String,
+}
+
+impl From<IntegrationWire> for Integration {
+    fn from(value: IntegrationWire) -> Self {
+        Self {
+            profile: value.profile,
+            companion_url: value.companion_url,
+            omni_url: value.omni_url,
+        }
+    }
+}
+
+impl From<Integration> for IntegrationWire {
+    fn from(value: Integration) -> Self {
+        Self {
+            profile: value.profile,
+            s3_endpoint: value.companion_url.clone(),
+            companion_url: value.companion_url,
+            omni_url: value.omni_url,
+        }
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,19 +88,6 @@ fn origin(value: &str) -> Result<String> {
 fn validate(i: &Integration) -> Result<()> {
     origin(&i.companion_url)?;
     origin(&i.omni_url)?;
-    let u = url::Url::parse(&i.s3_endpoint).map_err(|_| bad("Invalid S3 endpoint"))?;
-    if !matches!(u.scheme(), "http" | "https")
-        || u.host_str().is_none()
-        || u.path() != "/"
-        || !u.username().is_empty()
-        || u.password().is_some()
-        || u.query().is_some()
-        || u.fragment().is_some()
-    {
-        return Err(bad(
-            "S3 endpoint must be an HTTP(S) origin without credentials or a path",
-        ));
-    }
     if i.profile == Profile::Tailscale
         && !url::Url::parse(&i.companion_url)
             .map_err(|_| bad("Invalid URL"))?
@@ -156,7 +175,7 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     hash.update(&file);
     hash.update(&primary);
     hash.update(serde_json::to_vec(&req.integration).map_err(anyhow::Error::from)?);
-    let s3 = json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":req.integration.s3_endpoint,"accesskeyid":store.s3_access_key,"secretaccesskey":store.s3_secret_key,"sessiontoken":""}});
+    let s3 = json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":origin(&req.integration.companion_url)?,"accesskeyid":store.s3_access_key,"secretaccesskey":store.s3_secret_key,"sessiontoken":""}});
     Ok(
         json!({"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{}/oidc/consume",origin(&req.integration.omni_url)?),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
     )
@@ -177,18 +196,11 @@ pub(crate) fn defaults(app: &App, store: &Store) -> Integration {
         return saved;
     }
     if !store.integration.companion_url.is_empty()
-        && (!store.integration.s3_endpoint.is_empty()
+        && (store.integration.profile != Profile::Lan
             || !store.integration.omni_url.is_empty()
             || crate::access::companion_setup::local_root().is_some())
     {
-        let mut integration = store.integration.clone();
-        if integration.s3_endpoint.is_empty()
-            && integration.profile == Profile::Lan
-            && crate::access::companion_setup::local_root().is_some()
-        {
-            integration.s3_endpoint = app.issuer();
-        }
-        return integration;
+        return store.integration.clone();
     }
     let agent = crate::access::connections::agent_info();
     let omni = url::Url::parse(&store.redirect_uri)
@@ -207,11 +219,6 @@ pub(crate) fn defaults(app: &App, store: &Store) -> Integration {
         } else {
             omni
         },
-        s3_endpoint: std::env::var("S3_PUBLIC_URL")
-            .ok()
-            .filter(|s| !s.is_empty())
-            .or_else(|| agent.and_then(|v| v["s3_origin"].as_str().map(str::to_owned)))
-            .unwrap_or_else(|| app.issuer()),
     }
 }
 pub async fn status(State(app): State<App>, headers: HeaderMap) -> Result<Json<Value>> {

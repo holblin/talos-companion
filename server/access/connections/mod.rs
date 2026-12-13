@@ -650,11 +650,7 @@ pub async fn finish(
     headers: HeaderMap,
     Json(mut integration): Json<Integration>,
 ) -> Result<Json<Value>> {
-    for value in [
-        &mut integration.companion_url,
-        &mut integration.omni_url,
-        &mut integration.s3_endpoint,
-    ] {
+    for value in [&mut integration.companion_url, &mut integration.omni_url] {
         *value = crate::integration::endpoint_checks::origin(value)
             .map_err(|_| bad("Use a service address without a path or credentials"))?
             .origin()

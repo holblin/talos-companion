@@ -672,9 +672,6 @@ impl Agent {
                 return Err(error);
             }
         };
-        if integration.s3_endpoint == integration.companion_url {
-            integration.s3_endpoint = format!("https://{host}");
-        }
         integration.companion_url = format!("https://{host}");
         Ok((integration, child))
     }
@@ -711,7 +708,7 @@ impl Agent {
             }
             anyhow::ensure!(matched, "Tailscale did not assign the requested hostname. Check for a duplicate or an admin-console name override.");
             api.serve(&host).await?;
-            Ok(Integration { profile: Profile::Tailscale, companion_url: format!("https://{host}"), omni_url: format!("https://{host}:8443"), s3_endpoint: format!("https://{host}") })
+            Ok(Integration { profile: Profile::Tailscale, companion_url: format!("https://{host}"), omni_url: format!("https://{host}:8443") })
         }.await;
         if result.is_err() {
             let old_name = old.split('.').next().unwrap_or("talos-companion");
@@ -951,7 +948,6 @@ impl Agent {
             profile: Profile::Cloudflare,
             companion_url: format!("https://{}", hostnames[0]),
             omni_url: format!("https://{}", hostnames[1]),
-            s3_endpoint: format!("https://{}", hostnames[0]),
         };
         Ok((integration, child))
     }
@@ -1049,7 +1045,6 @@ impl Agent {
             profile: Profile::Tailscale,
             companion_url: format!("https://{hostname}"),
             omni_url: format!("https://{hostname}:8443"),
-            s3_endpoint: format!("https://{hostname}"),
         })
     }
 }
@@ -1572,7 +1567,10 @@ mod tests {
             let integration = agent.tailscale_connect(&request, &api).await.unwrap();
             assert_eq!(integration.companion_url, "https://companion.test.ts.net");
             assert_eq!(integration.omni_url, "https://companion.test.ts.net:8443");
-            assert_eq!(integration.s3_endpoint, "https://companion.test.ts.net");
+            assert_eq!(
+                json!(integration)["s3_endpoint"],
+                "https://companion.test.ts.net"
+            );
             assert_eq!(
                 login_calls.load(Ordering::SeqCst),
                 usize::from(!already_logged_in)

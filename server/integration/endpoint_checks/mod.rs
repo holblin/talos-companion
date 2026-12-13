@@ -258,7 +258,7 @@ pub async fn run(
     let (companion, omni, s3) = tokio::join!(
         identify(&client, &integration.companion_url, &key, "companion"),
         omni,
-        s3(&client, &integration.s3_endpoint, &access, &key)
+        s3(&client, &integration.companion_url, &access, &key)
     );
     let checks = [
         check(
@@ -275,7 +275,7 @@ pub async fn run(
         ),
         check(
             "S3",
-            &integration.s3_endpoint,
+            &integration.companion_url,
             s3,
             "Verified this Companion receiver and authenticated access to bucket omni.",
         ),

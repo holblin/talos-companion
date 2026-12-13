@@ -234,6 +234,8 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     });
     assert.equal(preview.status, 200, await preview.clone().text());
     const plan = await preview.json();
+    assert.ok(plan.s3_resource.includes("endpoint: " + config.companion_url));
+    assert.ok(!plan.s3_resource.includes(integration.s3_endpoint));
     assert.equal(
       (
         await request(port, "/api/omni/existing/config", {

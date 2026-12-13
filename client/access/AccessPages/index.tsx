@@ -442,17 +442,16 @@ function ExistingOmniConfiguration({
                   </dt>
                   <dd className={documentClass("dd")}>
                     <code className={documentClass("code")}>
-                      {selected.s3_endpoint}
+                      {selected.companion_url}
                     </code>
                   </dd>
                 </dl>
                 <p className={documentClass("p")}>
-                  Omni sends its snapshots to Companion’s S3 receiver at this
-                  address. Depending on your access method, the receiver can use
-                  a different hostname or port from the Companion interface.
-                  When a manual or scheduled backup runs, Companion combines
-                  those snapshots with its own data in an encrypted recovery
-                  file and sends it to the selected backup destination.
+                  Omni sends snapshots to the same address you use for
+                  Companion. The S3 bucket is named omni. When a manual or
+                  scheduled backup runs, Companion combines those snapshots with
+                  its own data in an encrypted recovery file and sends it to the
+                  selected backup destination.
                 </p>
                 {changesIssuer && (
                   <Checkbox

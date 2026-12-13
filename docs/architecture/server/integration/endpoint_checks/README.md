@@ -8,9 +8,9 @@ Run three concurrent checks from Companion. Bind challenge proofs to service and
 
 ```mermaid
 flowchart TD
-    n0["Integration"] --> n1["Companion proof"]
+    n0["Integration"] --> Origin[Companion origin] --> n1["Companion proof"]
     n0 --> n2["Omni HTTP response"]
-    n0 --> n3["S3 proof and signed bucket check"]
+    Origin --> n3["S3 proof and signed bucket check"]
     n1 --> n4["Results"]
     n2 --> n4
     n3 --> n4

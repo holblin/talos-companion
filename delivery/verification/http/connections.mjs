@@ -92,9 +92,10 @@ test('guided connections require admin/CSRF, bind jobs, and check receiver ident
     const defaults=await(await request(port,'/api/omni',{cookie})).json();assert.equal(defaults.defaults.companion_url,integration.companion_url);assert.equal(defaults.defaults.s3_endpoint,integration.s3_endpoint);
     for(let n=0;n<40;n++){try{if((await fetch(`${integration.s3_endpoint}/.well-known/talos-companion?challenge=${'a'.repeat(64)}`)).ok)break;}catch{} await new Promise(resolve=>setTimeout(resolve,50));}
     assert.equal((await request(port,'/api/omni/check',{body:integration})).status,401);
-    const check=await request(port,'/api/omni/check',{cookie,body:integration});assert.equal(check.status,200,await check.clone().text());
+    const check=await request(port,'/api/omni/check',{cookie,body:{...integration,s3_endpoint:fakeOrigin}});assert.equal(check.status,200,await check.clone().text());
     const checks=await check.json();assert.deepEqual(checks.checks.map(x=>[x.service,x.ok]),[['Companion',true],['Omni',true],['S3',true]]);assert.equal(checks.omni_to_s3_verified,false);
     const alias={...integration,companion_url:'http://localhost:'+port};
+    assert.equal(checks.checks.find(x=>x.service==='S3').endpoint,integration.companion_url);
     assert.equal((await request(port,'/api/omni/connection/finish',{cookie,body:{...alias,companion_url:alias.companion_url+'/'}})).status,200);
     assert.equal((await request(port,'/api/login',{origin:alias.companion_url,body:{email:'connections@example.test',password:'initial connections password'}})).status,200,'verified public UI origin works without changing Docker PUBLIC_URL');
     assert.equal((await request(port,'/api/omni',{cookie})).status,200);

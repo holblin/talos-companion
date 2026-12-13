@@ -118,14 +118,8 @@ export default function SetupFlow({
     queryFn: () => api<Status>("/api/omni"),
   });
   const status = integration.data ?? null;
-  const [draft, setSettings] = useState<Integration | null>(initial);
-  const settings = draft ??
-    status?.defaults ?? {
-      profile: "lan",
-      companion_url: "",
-      omni_url: "",
-      s3_endpoint: "",
-    };
+  const [draft, setSettings] = useState(initial);
+  const settings = { ...draft, s3_endpoint: draft.companion_url };
   const [companionVerified, setCompanionVerified] = useState(false);
   const [companionDnsPending, setCompanionDnsPending] = useState(false);
   const [autoCheck, setAutoCheck] = useState<Integration | null>(null);
@@ -322,7 +316,7 @@ export default function SetupFlow({
     onDone();
   }
   function change(name: keyof Integration, value: string) {
-    setSettings((previous) => ({ ...(previous ?? settings), [name]: value }));
+    setSettings((previous) => ({ ...previous, [name]: value }));
     setPlan(null);
     setChecks(null);
     setAccepted(false);
@@ -1023,9 +1017,9 @@ export default function SetupFlow({
               <div>
                 <h4>Manual addresses</h4>
                 <p className={documentClass("p")}>
-                  Override advertised addresses for an existing proxy or custom
-                  deployment. Changing an address does not create a listener,
-                  certificate or proxy route.
+                  Set the advertised Omni address for your proxy or deployment.
+                  The backup receiver always uses the selected Companion
+                  address.
                 </p>
                 {settings.profile === "lan" && status?.mounted && (
                   <p className={documentClass("p")}>
@@ -1042,7 +1036,6 @@ export default function SetupFlow({
                   [
                     ["companion_url", "Companion address"],
                     ["omni_url", "Omni address"],
-                    ["s3_endpoint", "S3 receiver address"],
                   ] as const
                 ).map(([name, label]) => (
                   <TextField

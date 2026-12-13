@@ -11,9 +11,14 @@ flowchart TD
     n0["New installation"] --> n1["Validate bootstrap"] --> n2["Generate YAML"] --> n3["Download"]
     n4["Existing YAML"] --> n5["Scoped plan"] --> n6["Live checks"] --> n7["Revision check"] --> n8["Save previous overlay"] --> n9["Apply overlay"]
     n9 --> n10["Persist callback"]
+    Origin[Selected Companion origin] --> OIDC[OIDC provider URL]
+    Origin --> Receiver[Exported S3 endpoint]
+    Receiver --> Bucket[Bucket omni]
 ```
 
 Generating, exporting a reviewed configuration or applying an overlay starts a new [recovery review](../../storage/evidence/README.md). The current issuer and callback bind that review. Checking bootstrap reachability updates the new-installation review. Reachability and signed receipt are independent observations.
+
+The Companion origin determines the S3 endpoint for every profile. Discard legacy endpoint overrides in input, saved provider records and restored state. Ignore the former `S3_PUBLIC_URL` override. Keep the advertised Omni address independent. Existing external Omni resources change only when the owner applies the new resource.
 
 ## Implementation
 

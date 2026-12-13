@@ -12,6 +12,9 @@ flowchart TD
     n0 --> n2["Provider authorization"] --> n3["Poll matching request"]
     n3 --> n4["Verify access"]
     n1 --> n4
+    n4 --> Origin[Verified Companion address]
+    Origin --> Identity[Companion identity check]
+    Origin --> S3[Backup receiver check]
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
     Address[Omni HTTPS address] --> Fetch[Identify supplied root CA or self-signed server certificate]
     Fetch --> Compare{Owner verified SHA-256?}
@@ -22,6 +25,8 @@ flowchart TD
 ```
 
 For existing Omni, display the certificate field alongside the address. A pending fingerprint comparison blocks Continue. Changing the address clears the draft and preview. A local file must contain one public PEM certificate of at most 32 KiB. Reject private keys before submission. See the [owner procedure](../../../../omni.md).
+
+Display the selected Companion URL as the backup receiver. Use it for checks, saving and plan requests even if a cached response includes a legacy S3 address. Only the advertised Omni address is editable in manual settings.
 
 ## Implementation
 

@@ -350,7 +350,6 @@ pub async fn save_access(
                 profile: input.profile.clone(),
                 companion_url: origin.clone(),
                 omni_url: String::new(),
-                s3_endpoint: origin.clone(),
             });
     integration.companion_url = origin;
     saved
@@ -365,9 +364,6 @@ pub async fn save_access(
         return Err(bad(
             "Remove an unused public URL before adding another (maximum 32)",
         ));
-    }
-    if input.profile == Profile::Lan {
-        integration.s3_endpoint = integration.companion_url.clone();
     }
     let show_on_sign_in = saved.accesses.iter().any(|a| {
         a.show_on_sign_in

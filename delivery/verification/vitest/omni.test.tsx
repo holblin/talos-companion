@@ -558,6 +558,7 @@ it("requires explicit issuer consent and uses the selected automatic endpoints f
   }));
   issuer = local.companion_url;
   const events = await selectOmni("Tailscale");
+  expect(screen.queryByText(tailscale.s3_endpoint)).toBeNull();
   expect(
     screen
       .getByRole("button", { name: "Use this access for Omni" })
@@ -576,13 +577,18 @@ it("requires explicit issuer consent and uses the selected automatic endpoints f
   );
   await events.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByRole("heading", { name: "Network checks passed" });
+  const expected = { ...tailscale, s3_endpoint: tailscale.companion_url };
+  expect(posted.find((p) => p.path === "/api/omni/check")?.body).toEqual(
+    expected,
+  );
+  expect(screen.queryByText(tailscale.s3_endpoint)).toBeNull();
   await events.click(
     screen.getByRole("button", { name: "Save verified network" }),
   );
   await waitFor(() => {
     expect(
       posted.find((p) => p.path === "/api/omni/connection/finish")?.body,
-    ).toEqual(tailscale);
+    ).toEqual(expected);
   });
   expect(accesses).toHaveLength(3);
 });

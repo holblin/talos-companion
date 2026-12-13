@@ -19,7 +19,7 @@ After startup, validate the connection and configure Omni's S3 backup destinatio
 
 ## Optional Unraid provisioning helper
 
-Only Unraid owners provisioning a separate Omni instance need the following host commands. Linux Compose users can skip to [verification](#verify-before-relying-on-the-deployment). The helper pulls `holblin/talos-companion:0.3.20` during apply. Check [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) first and use a helper from the matching published release.
+Only Unraid owners provisioning a separate Omni instance need the following host commands. Linux Compose users can skip to [verification](#verify-before-relying-on-the-deployment). The helper pulls `holblin/talos-companion:0.3.21` during apply. Check [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) first and use a helper from the matching published release.
 
 ### Choose an access profile
 
@@ -208,7 +208,7 @@ bash /tmp/talos-home-setup.sh --profile tailscale --phase apply --host-ip YOUR_L
 ```
 
 The helper reads the device's `.ts.net` hostname and requests its HTTPS certificate with
-`tailscale cert`. Companion, Omni and S3 keep their distinct service ports. Review tailnet
+`tailscale cert`. Companion and S3 share a port. Omni uses its own port. Review tailnet
 access rules for those ports. For LAN Talos nodes that do not run Tailscale, provide a
 working route to the tailnet IP or a LAN DNS override for that same hostname pointing to
 Unraid's LAN IP. The certificate hostname stays unchanged. Verify this from the node network.

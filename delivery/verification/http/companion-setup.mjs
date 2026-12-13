@@ -51,7 +51,7 @@ test('Companion gets trusted HTTPS and activates its issuer before any Omni addr
     const refreshedProvider = { ...endpoint, profile: 'cloudflare', omni_url: 'https://omni.new.example.test', s3_endpoint: 'https://s3.new.example.test' };
     await writeFile(join(data, 'connections', 'private', 'cloudflare-active.json'), JSON.stringify(refreshedProvider));
     const refreshed = await (await request(port, '/api/companion/access', { cookie, body: { ...endpoint, profile: 'cloudflare' } })).json();
-    assert.equal(refreshed.integration.s3_endpoint, refreshedProvider.s3_endpoint, 'reconfiguration takes the latest provider endpoints');
+    assert.equal(refreshed.integration.s3_endpoint, endpoint.companion_url, 'ignore the legacy Cloudflare S3 hostname');
     assert.equal(refreshed.integration.omni_url, refreshedProvider.omni_url);
     const callback = 'https://omni.example.test/oidc/consume';
     await request(port, '/api/oidc', { cookie, body: { redirect_uri: callback } });
@@ -102,7 +102,7 @@ test('Companion gets trusted HTTPS and activates its issuer before any Omni addr
         const { integration } = await updated.json();
         assert.equal(integration.companion_url, proxyEndpoint.companion_url);
         assert.equal(integration.omni_url, profile === 'cloudflare' ? refreshedProvider.omni_url : '');
-        assert.equal(integration.s3_endpoint, profile === 'cloudflare' ? refreshedProvider.s3_endpoint : endpoint.companion_url, 'editing Companion URL preserves the backup endpoint');
+        assert.equal(integration.s3_endpoint, proxyEndpoint.companion_url, 'editing Companion also moves its S3 endpoint');
       }
       assert.equal((await request(port, '/api/companion/access', { cookie, method: 'DELETE', body: endpoint })).status, 400, 'active URL cannot be removed');
       validProxy = false;
@@ -120,14 +120,24 @@ test('Companion gets trusted HTTPS and activates its issuer before any Omni addr
     const state = JSON.parse(await readFile(join(data, 'state.json'), 'utf8'));
     assert.equal(state.integration.companion_url, endpoint.companion_url);
     assert.equal((await (await request(port, '/api/companion/access', { cookie })).json()).accesses.length, 5, 'old and additional URLs are retained');
-    await stop(child); ({ child } = await server(port, data));
+    await stop(child);
+    const settingsPath = join(data, 'connections', 'settings.json');
+    const saved = JSON.parse(await readFile(settingsPath, 'utf8'));
+    saved.integration = { ...endpoint, omni_url: refreshedProvider.omni_url, s3_endpoint: refreshedProvider.s3_endpoint };
+    for (const access of saved.accesses) access.integration.s3_endpoint = refreshedProvider.s3_endpoint;
+    await writeFile(settingsPath, JSON.stringify(saved));
+    ({ child } = await server(port, data));
     cookie = await login(port);
+    const restored = (await (await request(port, '/api/omni', { cookie })).json()).defaults;
+    assert.equal(restored.omni_url, refreshedProvider.omni_url);
+    assert.equal(restored.s3_endpoint, endpoint.companion_url, 'legacy saved defaults use the Companion origin after upgrade');
+    assert.equal((await (await request(port, '/api/overview', { cookie })).json()).s3_endpoint, endpoint.companion_url);
     const restartedAccesses = (await (await request(port, '/api/companion/access', { cookie })).json()).accesses;
     assert.equal(restartedAccesses.length, 5, 'all URLs survive restart');
     for (const profile of ['cloudflare', 'tailscale']) {
       const integration = restartedAccesses.find(a => a.integration.profile === profile && a.integration.companion_url === proxyEndpoint.companion_url).integration;
       assert.equal(integration.companion_url, proxyEndpoint.companion_url, 'edited access URLs survive restart');
-      assert.equal(integration.s3_endpoint, profile === 'cloudflare' ? refreshedProvider.s3_endpoint : endpoint.companion_url);
+      assert.equal(integration.s3_endpoint, proxyEndpoint.companion_url);
     }
     assert.equal((await request(port, '/api/companion/access', { cookie, method: 'DELETE', body: proxyEndpoint })).status, 200);
     const cleaned = await (await request(port, '/api/companion/access', { cookie })).json();
