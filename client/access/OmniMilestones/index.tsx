@@ -51,7 +51,17 @@ function Steps({
       isSelected={!!review[step]}
       isDisabled={busy}
       onChange={(done) => {
-        save({ action: "confirm", step, done });
+        if (step === "login" && done && !review.reachable) {
+          void work(async () => {
+            await api("/api/recovery/evidence", {
+              action: "confirm",
+              step,
+              done,
+              id: review.id,
+            });
+            await waitForOmni();
+          });
+        } else save({ action: "confirm", step, done });
       }}
     >
       {label}
@@ -81,10 +91,10 @@ function Steps({
           : "Existing configuration reviewed and exported or applied"}{" "}
         {when(review.generated_at)} for {review.origin}.
       </p>
-      {review.mode === "existing" && (
+      {review.mode === "existing" && !review.login && (
         <>
           <h3 className={documentClass("h3")}>
-            4. Replace the file and restart Omni
+            Replace the file and restart Omni
           </h3>
           <ol>
             <li>
@@ -97,8 +107,8 @@ function Steps({
               readable by Omni.
             </li>
             <li>
-              Start Omni. Check reachability here, then sign in at{" "}
-              {review.origin} in a private window with your Companion account.
+              Start Omni and sign in at {review.origin} in a private window with
+              your Companion account.
             </li>
           </ol>
           <p>
@@ -108,20 +118,24 @@ function Steps({
           </p>
         </>
       )}
-      <p className={documentClass("p")}>
-        {review.mode === "new"
-          ? "Prepare TLS and encryption keys, review the license and start Omni with the generated configuration."
-          : "The check retries while Omni starts. Only a fresh login verifies the provider switch."}
-      </p>
-      <Button
-        variant="secondary"
-        isDisabled={busy}
-        onPress={() => {
-          void work(waitForOmni);
-        }}
-      >
-        {waiting ? "Waiting for Omni…" : "Check Omni reachability"}
-      </Button>
+      {!review.login && (
+        <p className={documentClass("p")}>
+          {review.mode === "new"
+            ? "Prepare TLS and encryption keys, review the license and start Omni with the generated configuration."
+            : "Confirm your sign-in below to check reachability automatically."}
+        </p>
+      )}
+      {(!review.reachable || waiting) && (
+        <Button
+          variant="secondary"
+          isDisabled={busy}
+          onPress={() => {
+            void work(waitForOmni);
+          }}
+        >
+          {waiting ? "Waiting for Omni…" : "Check Omni reachability"}
+        </Button>
+      )}
       <p role="status" className={documentClass("p")}>
         Companion observed ·{" "}
         {review.reachable === null
@@ -132,62 +146,62 @@ function Steps({
         "login",
         "Owner confirmed · I signed in to Omni with my Companion account",
       )}
-      {review.api_origin && <OmniBackup review={review} refresh={refresh} />}
-      <h3 className={documentClass("h3")}>
-        {review.mode === "existing" ? "6. " : ""}Verify an upload from Omni
-      </h3>
-      <p className={documentClass("p")}>
-        After configuring the destination, enable backups for the cluster and
-        trigger a fresh snapshot. A bucket check alone cannot complete this
-        step.
-      </p>
-      <Field
-        label="Expected cluster UUID"
-        value={cluster}
-        onChange={setCluster}
-        compact
-      />
-      <Button
-        variant="secondary"
-        isDisabled={busy || !cluster.trim() || cluster === review.expected}
-        onPress={() => {
-          save({ action: "expect", cluster });
-        }}
-      >
-        Track cluster
-      </Button>
-      <p role="status" className={documentClass("p")}>
-        Companion observed ·{" "}
-        {review.expected
-          ? `${review.expected} · ${upload ? `Signed snapshot received ${when(upload)}` : "Waiting for a signed snapshot since configuration"}`
-          : "Choose the cluster to check its first upload."}
-      </p>
-      <p className={documentClass("p")}>
-        In Backups, export a recovery file, retrieve it independently and
-        compare the encrypted bytes. Rehearse a restore on an isolated host.
-      </p>
-      {confirm(
-        "retrieved",
-        "Owner confirmed · I retrieved a copy without using the original host",
+      {review.api_origin && !!review.login && review.reachable && !upload && (
+        <OmniBackup review={review} refresh={refresh} />
       )}
-      {confirm(
-        "rehearsal",
-        "Owner confirmed · I restored an isolated copy and verified access",
+      {(review.expected || (review.login && review.reachable)) && (
+        <>
+          <h3 className={documentClass("h3")}>Verify an upload from Omni</h3>
+          <p className={documentClass("p")}>
+            After configuring the destination, enable backups for the cluster
+            and trigger a fresh snapshot. A bucket check alone cannot complete
+            this step.
+          </p>
+          <Field
+            label="Expected cluster UUID"
+            value={cluster}
+            onChange={setCluster}
+            compact
+          />
+          <Button
+            variant="secondary"
+            isDisabled={busy || !cluster.trim() || cluster === review.expected}
+            onPress={() => {
+              save({ action: "expect", cluster });
+            }}
+          >
+            Track cluster
+          </Button>
+          <p role="status" className={documentClass("p")}>
+            Companion observed ·{" "}
+            {review.expected
+              ? `${review.expected} · ${upload ? `Signed snapshot received ${when(upload)}` : "Waiting for a signed snapshot since configuration"}`
+              : "Enter the cluster UUID. Receipt updates automatically."}
+          </p>
+        </>
       )}
-      <Button
-        variant="secondary"
-        onPress={() => {
-          void refresh();
-        }}
-      >
-        Refresh backup receipt
-      </Button>
+      {upload && (
+        <>
+          <p className={documentClass("p")}>
+            In Backups, export a recovery file, retrieve it independently and
+            compare the encrypted bytes. Rehearse a restore on an isolated host.
+          </p>
+          {confirm(
+            "retrieved",
+            "Owner confirmed · I retrieved a copy without using the original host",
+          )}
+          {confirm(
+            "rehearsal",
+            "Owner confirmed · I restored an isolated copy and verified access",
+          )}
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
     </div>
   );
 }
 export default function OmniMilestones() {
-  const query = useEvidence();
+  const query = useEvidence(true);
   const review = query.data?.evidence.review;
   return (
     <Panel title="Omni recovery checks">

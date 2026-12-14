@@ -25,7 +25,9 @@ import {
   type CompanionVerification,
 } from "../verifyCompanion";
 import SetupFlow, { type Integration, type Profile } from "../OmniSetup";
-import ContextHelp from "../../components/ContextHelp";
+import OmniProgress, { reviewStep } from "../OmniProgress";
+import OmniMilestones from "../OmniMilestones";
+import { useEvidence } from "../../backups/RecoveryEvidence";
 import OmniBootstrap from "../OmniBootstrap";
 import { ButtonGroup } from "@react-spectrum/s2/ButtonGroup";
 
@@ -283,48 +285,84 @@ export function CompanionAccess() {
 }
 export function OmniConfiguration({ children }: { children?: ReactNode } = {}) {
   const [mode, setMode] = useState<"new" | "existing" | null>(null);
+  const evidence = useEvidence();
+  if (evidence.isPending) return <p role="status">Loading Omni progress…</p>;
+  const review = evidence.data?.evidence.review;
+  const resume = mode === null && !!review;
+  const fresh = mode === "new";
+  const alternatives = (
+    <ButtonGroup>
+      {(resume || fresh) && (
+        <Button
+          variant="secondary"
+          onPress={() => {
+            setMode("existing");
+          }}
+        >
+          Connect an existing Omni instance
+        </Button>
+      )}
+      {!fresh && (
+        <Button
+          variant="secondary"
+          onPress={() => {
+            setMode("new");
+          }}
+        >
+          Set up a new Omni instance
+        </Button>
+      )}
+      {!resume && review && (
+        <Button
+          variant="secondary"
+          onPress={() => {
+            setMode(null);
+          }}
+        >
+          Resume recovery checks
+        </Button>
+      )}
+    </ButtonGroup>
+  );
+  if (!resume && !fresh)
+    return (
+      <ExistingOmniConfiguration
+        alternatives={alternatives}
+        onExport={() => {
+          setMode(null);
+        }}
+      >
+        {children}
+      </ExistingOmniConfiguration>
+    );
   return (
     <>
-      <Panel>
-        <h2 className={documentClass("h2")}>Choose your Omni setup</h2>
-        <p className={documentClass("p")}>
-          Generate a configuration before starting a new Omni, or review
-          integration changes for an existing installation.
-        </p>
-        <ButtonGroup>
-          <Button
-            variant={mode === "new" ? "primary" : "secondary"}
-            onPress={() => {
-              setMode("new");
-            }}
-          >
-            Set up a new Omni instance
-          </Button>
-          <Button
-            variant={mode === "existing" ? "primary" : "secondary"}
-            onPress={() => {
-              setMode("existing");
-            }}
-          >
-            Connect an existing Omni instance
-          </Button>
-        </ButtonGroup>
+      <Panel label="Omni setup">
+        {resume ? (
+          <OmniProgress mode={review.mode} step={reviewStep(review)} />
+        ) : (
+          <OmniProgress
+            mode="new"
+            step={review?.mode === "new" ? reviewStep(review) : 0}
+          />
+        )}
+        {alternatives}
       </Panel>
-      {mode === "new" && (
-        <>
-          <OmniBootstrap />
-          {children}
-        </>
-      )}
-      {mode === "existing" && (
-        <ExistingOmniConfiguration>{children}</ExistingOmniConfiguration>
-      )}
+      {fresh && <OmniBootstrap />}
+      {(resume || review?.mode === "new") && <OmniMilestones />}
+      {children}
     </>
   );
 }
 function ExistingOmniConfiguration({
   children,
-}: { children?: ReactNode } = {}) {
+  alternatives,
+  onExport,
+}: {
+  children?: ReactNode;
+  alternatives: ReactNode;
+  onExport: () => void;
+}) {
   const catalog = useAccessCatalog();
   const client = useQueryClient();
   const [profile, setProfile] = useState<string | null>(null);
@@ -337,6 +375,7 @@ function ExistingOmniConfiguration({
         <SetupFlow
           mode="omni"
           initial={configured}
+          onExport={onExport}
           onDone={() => {
             setConfigured(null);
             setAccepted(false);
@@ -347,15 +386,33 @@ function ExistingOmniConfiguration({
     );
   const verified =
     catalog.data?.accesses.filter((a) => a.verified_at > 0) ?? [];
+  const preferred =
+    verified.find(
+      (a) =>
+        a.integration.companion_url === catalog.data?.active_issuer &&
+        a.integration.profile === catalog.data.active_profile,
+    ) ??
+    verified.find(
+      (a) => a.integration.companion_url === catalog.data?.active_issuer,
+    ) ??
+    (verified.length === 1 ? verified[0] : undefined);
+  const choice =
+    profile ??
+    (preferred
+      ? preferred.integration.profile + preferred.integration.companion_url
+      : null);
   const selected = verified.find(
-    (a) => a.integration.profile + a.integration.companion_url === profile,
+    (a) => a.integration.profile + a.integration.companion_url === choice,
   )?.integration;
   const changesIssuer =
     selected && selected.companion_url !== catalog.data?.active_issuer;
   return (
     <>
       <Panel>
-        <h2 className={documentClass("h2")}>Omni configuration</h2>
+        <OmniProgress step={0} />
+        <h2 className={documentClass("h2")}>
+          Connect an existing Omni instance
+        </h2>
         {catalog.isPending ? (
           <p className={documentClass("p")} role="status">
             Loading verified Companion access…
@@ -369,90 +426,60 @@ function ExistingOmniConfiguration({
             <h3 className={documentClass("h3")}>
               Configure Companion access first
             </h3>
-            <p className={documentClass("p")}>
-              Omni needs a verified HTTPS endpoint for Companion. Add Local
-              HTTPS, Tailscale or Cloudflare before configuring Omni.
-            </p>
             <Link href="/access">Set up Companion access →</Link>
           </>
         ) : (
           <>
             <p className={documentClass("p")}>
-              Step 1 of 3 · Choose the access method Omni will use
+              Omni uses the same Companion address for sign-in and backups.
             </p>
-            <ContextHelp title="How Omni uses Companion access">
-              <p className={documentClass("p")}>
-                All configured access methods remain available. Companion
-                advertises one canonical OpenID Connect issuer.
-              </p>
-            </ContextHelp>
-            <p className={documentClass("p")}>
-              Active identity-provider URL:{" "}
-              <code className={documentClass("code")}>
-                {catalog.data.active_issuer}
-              </code>
-            </p>
-            <Picker
-              label="Companion access for Omni"
-              placeholder="Choose a verified access method"
-              value={profile}
-              isDisabled={busy}
-              onChange={(value) => {
-                setProfile(value as string);
-                setAccepted(false);
-              }}
-            >
-              {verified.map((access) => (
-                <PickerItem
-                  textValue={
-                    (methods.find(
+            {verified.length > 1 && (
+              <Picker
+                label="Companion access for Omni"
+                placeholder="Choose a verified access method"
+                value={choice}
+                isDisabled={busy}
+                onChange={(value) => {
+                  setProfile(value as string);
+                  setAccepted(false);
+                }}
+              >
+                {verified.map((access) => (
+                  <PickerItem
+                    textValue={
+                      (methods.find(
+                        (m) => m.profile === access.integration.profile,
+                      )?.name ?? access.integration.profile) +
+                      " " +
+                      access.integration.companion_url
+                    }
+                    key={
+                      access.integration.profile +
+                      access.integration.companion_url
+                    }
+                    id={
+                      access.integration.profile +
+                      access.integration.companion_url
+                    }
+                  >
+                    {methods.find(
                       (m) => m.profile === access.integration.profile,
-                    )?.name ?? access.integration.profile) +
-                    " " +
-                    access.integration.companion_url
-                  }
-                  key={
-                    access.integration.profile +
-                    access.integration.companion_url
-                  }
-                  id={
-                    access.integration.profile +
-                    access.integration.companion_url
-                  }
-                >
-                  {methods.find((m) => m.profile === access.integration.profile)
-                    ?.name ?? access.integration.profile}{" "}
-                  {access.integration.companion_url}
-                </PickerItem>
-              ))}
-            </Picker>
+                    )?.name ?? access.integration.profile}{" "}
+                    {access.integration.companion_url}
+                  </PickerItem>
+                ))}
+              </Picker>
+            )}
             {selected && (
               <>
-                <dl>
-                  <dt className={documentClass("dt")}>
-                    Companion identity provider
-                  </dt>
-                  <dd className={documentClass("dd")}>
-                    <code className={documentClass("code")}>
-                      {selected.companion_url}
-                    </code>
-                  </dd>
-                  <dt className={documentClass("dt")}>
-                    Companion backup receiver (S3)
-                  </dt>
-                  <dd className={documentClass("dd")}>
-                    <code className={documentClass("code")}>
-                      {selected.companion_url}
-                    </code>
-                  </dd>
-                </dl>
-                <p className={documentClass("p")}>
-                  Omni sends snapshots to the same address you use for
-                  Companion. The S3 bucket is named omni. When a manual or
-                  scheduled backup runs, Companion combines those snapshots with
-                  its own data in an encrypted recovery file and sends it to the
-                  selected backup destination.
-                </p>
+                {verified.length === 1 && (
+                  <p className={documentClass("p")}>
+                    <code>{selected.companion_url}</code>
+                  </p>
+                )}
+                {changesIssuer && (
+                  <p>Current issuer · {catalog.data.active_issuer}</p>
+                )}
                 {changesIssuer && (
                   <Checkbox
                     isSelected={accepted}
@@ -499,6 +526,7 @@ function ExistingOmniConfiguration({
             </p>
           </>
         )}
+        {alternatives}
       </Panel>
       {verified.length > 0 && children}
     </>

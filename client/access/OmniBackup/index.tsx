@@ -50,9 +50,7 @@ export default function OmniBackup({
   const ready = review.reachable && review.login;
   return (
     <>
-      <h3 className={documentClass("h3")}>
-        {review.mode === "existing" ? "5. " : ""}Configure Omni backups
-      </h3>
+      <h3 className={documentClass("h3")}>Configure Omni backups</h3>
       <p>
         Omni API · {review.api_origin}
         <br />

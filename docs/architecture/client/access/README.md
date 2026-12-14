@@ -18,6 +18,8 @@ flowchart TD
 
 ## Modules
 
+- [Omni setup progress](OmniProgress/README.md) — Show the live step and resume the current review.
+
 - [Omni recovery checks](OmniMilestones/README.md) — Distinguish observed results from owner confirmations.
 - [Access and Omni page selection](AccessPages/README.md) — Load the shared access catalog and distinguish public URL administration from configuring Omni.
 - [Public URL administration](PublicUrls/README.md) — Match checks to saved access entries and identify the active issuer.

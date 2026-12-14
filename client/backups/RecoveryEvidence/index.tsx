@@ -56,11 +56,18 @@ export type Report = {
   };
 };
 export const evidenceKey = ["admin", "recovery-evidence"] as const;
-export function useEvidence() {
+export function useEvidence(watchReceipt = false) {
   return useQuery({
     queryKey: evidenceKey,
     queryFn: () => api<Report>("/api/recovery/evidence"),
-    refetchInterval: 60000,
+    refetchInterval: (query) => {
+      const review = query.state.data?.evidence.review;
+      return watchReceipt &&
+        review?.expected &&
+        !review.uploads[review.expected]
+        ? 5000
+        : 60000;
+    },
     staleTime: 0,
   });
 }

@@ -77,7 +77,9 @@ beforeEach(() => {
         posted.push({ path, body });
       let value: unknown = { ok: true },
         status = 200;
-      if (path === "/api/companion/access/health") {
+      if (path === "/api/recovery/evidence")
+        value = { evidence: { review: null } };
+      else if (path === "/api/companion/access/health") {
         value = {
           results: accesses.map((a) => ({
             integration: a.integration,
@@ -210,6 +212,14 @@ beforeEach(() => {
         };
       else if (path === "/api/omni/location")
         value = { origin: "https://omni.existing.test" };
+      else if (path === "/api/omni/plan")
+        value = {
+          revision: "test",
+          changes: ["auth.oidc.enabled"],
+          callback: "https://omni.existing.test/oidc/consume",
+          source_checked: true,
+          mounted: false,
+        };
       else if (path === "/api/omni/check")
         value = {
           checks: ["Companion", "Omni", "S3"].map((service) => ({
@@ -389,11 +399,8 @@ it("explains Cloudflare-only verification before saving", async () => {
 async function selectOmni(name: string) {
   const events = userEvent.setup();
   mount(<OmniConfiguration />);
-  await userEvent.setup().click(
-    await screen.findByRole("button", {
-      name: "Connect an existing Omni instance",
-    }),
-  );
+  await screen.findByRole("button", { name: "Use this access for Omni" });
+  if (accesses.length === 1) return events;
   await new User()
     .createTester("Select", {
       root: await screen.findByRole("button", {
@@ -534,11 +541,6 @@ it("adds Cloudflare alongside existing methods without implicitly selecting it f
 it("blocks Omni configuration until an access method has been verified", async () => {
   accesses = [{ integration: cloud, verified_at: 0 }];
   mount(<OmniConfiguration />);
-  await userEvent.setup().click(
-    await screen.findByRole("button", {
-      name: "Connect an existing Omni instance",
-    }),
-  );
   await screen.findByRole("heading", {
     name: "Configure Companion access first",
   });
@@ -582,6 +584,7 @@ it("requires explicit issuer consent and uses the selected automatic endpoints f
     expected,
   );
   expect(screen.queryByText(tailscale.s3_endpoint)).toBeNull();
+  await events.click(screen.getByRole("button", { name: "Advanced settings" }));
   await events.click(
     screen.getByRole("button", { name: "Save verified network" }),
   );
@@ -905,4 +908,47 @@ it("offers local preparation when no saved route can be checked", async () => {
   screen.getByText(/No Local HTTPS address saved/);
   screen.getByText(/Companion check of the active issuer · No result/);
   expect(posted).toEqual([]);
+});
+
+it("preselects the only verified address and previews an uploaded file without saving changes", async () => {
+  accesses = [{ integration: local, verified_at: 100 }];
+  issuer = local.companion_url;
+  const user = userEvent.setup();
+  mount(<OmniConfiguration />);
+  const use = await screen.findByRole("button", {
+    name: "Use this access for Omni",
+  });
+  expect(
+    screen.queryByRole("button", { name: /Companion access for Omni/ }),
+  ).toBeNull();
+  expect(screen.getByText("Step 1 of 6 · Access")).toBeTruthy();
+  await user.click(use);
+  await user.type(
+    await screen.findByRole("textbox", { name: "Omni address" }),
+    "omni.existing.test",
+  );
+  expect(screen.getByText("Step 2 of 6 · Connect")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByText("Step 3 of 6 · Review");
+  const input = document.querySelector<HTMLInputElement>("input[type=file]");
+  if (!input) throw new Error("Missing file picker");
+  const file = new File(["auth: {}"], "omni.yaml");
+  Object.defineProperty(file, "text", {
+    value: () => Promise.resolve("auth: {}"),
+  });
+  await user.upload(input, file);
+  await screen.findByText("Your updated omni.yaml");
+  expect(
+    screen
+      .getByRole("button", { name: "Download reviewed omni.yaml" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  expect(posted.filter((p) => p.path === "/api/omni/plan")).toHaveLength(1);
+  expect(
+    posted.some(
+      (p) =>
+        p.path === "/api/omni/connection/finish" ||
+        p.path === "/api/omni/existing/config",
+    ),
+  ).toBe(false);
 });

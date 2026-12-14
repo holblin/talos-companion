@@ -6,7 +6,7 @@ tracked-file and Actions-log credential audit; see [the audit record](security-a
 
 ## Release target
 
-This checkout targets `holblin/talos-companion:0.3.23`. Confirm availability on [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) before distributing the generated bundle or running the helper. See the [installation paths](../README.md#install-companion).
+This checkout targets `holblin/talos-companion:0.3.24`. Confirm availability on [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) before distributing the generated bundle or running the helper. See the [installation paths](../README.md#install-companion).
 
 ## Publication history
 

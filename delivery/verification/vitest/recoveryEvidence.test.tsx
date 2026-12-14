@@ -1,3 +1,5 @@
+import { OmniConfiguration } from "../../../client/access/AccessPages";
+import { reviewStep } from "../../../client/access/OmniProgress";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "@react-spectrum/s2/Provider";
@@ -143,4 +145,25 @@ it("requires explicit consent and a masked key for the reviewed API target", asy
     key: "fake-key",
   });
   expect(screen.queryByDisplayValue("fake-key")).toBeNull();
+});
+
+it("resumes the saved stage and only completes for the expected signed snapshot", async () => {
+  const data = structuredClone(report);
+  const review = data.evidence.review;
+  if (!review) throw new Error("Missing review");
+  mount(<OmniConfiguration />, data);
+  await screen.findByText("Step 4 of 6 · Restart");
+  expect(
+    screen
+      .getByRole("list", { name: "Omni setup progress" })
+      .querySelector('[aria-current="step"]')?.textContent,
+  ).toContain("Restart");
+  const loggedIn = { ...review, login: 1234 };
+  expect(reviewStep(loggedIn)).toBe(4);
+  const approved = { ...loggedIn, backup_applied: 2345 };
+  expect(reviewStep(approved)).toBe(5);
+  const received = { ...approved, uploads: { [cluster]: 3456 } };
+  expect(reviewStep(received)).toBe(6);
+  expect(reviewStep({ ...received, reachable: false })).toBe(3);
+  expect(reviewStep({ ...received, mode: "new" })).toBe(4);
 });

@@ -4,13 +4,15 @@
 
 ## Contract
 
-Load the shared access catalog and distinguish public URL administration from configuring Omni. Provide separate bootstrap and existing-installation workflows. Use saved access information when preparing an existing configuration.
+Load the shared access catalog and distinguish public URL administration from configuring Omni. Provide separate bootstrap and existing-installation workflows. Resume the current review when available. Otherwise open existing setup with the verified active address or sole verified option preselected. Always recheck it on Continue and require consent before an issuer change. Keep new-instance setup available.
 
 ```mermaid
 flowchart TD
     n0["Access catalog"] --> n1["Companion access"]
     n1 --> n5["Public URLs and network rehearsal"]
-    n0 --> n2["Omni configuration"] --> n3["Existing installation"]
+    n0 --> n2["Omni configuration"] --> Current{Current review?}
+    Current -->|Yes| Resume[Resume at saved step]
+    Current -->|No| n3["Existing installation"]
     n2 --> n4["New installation"]
 ```
 

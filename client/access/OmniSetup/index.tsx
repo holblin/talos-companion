@@ -1,3 +1,4 @@
+import OmniProgress from "../OmniProgress";
 import { downloadOmni } from "../omniDownloads";
 import Panel from "../../components/Panel";
 import {
@@ -109,10 +110,12 @@ export default function SetupFlow({
   mode,
   initial,
   onDone,
+  onExport,
 }: {
   mode: "access" | "omni";
   initial: Integration;
   onDone: () => void;
+  onExport?: () => void;
 }) {
   const queryClient = useQueryClient();
   const integration = useQuery({
@@ -351,26 +354,15 @@ export default function SetupFlow({
   const Container = mode === "omni" ? Panel : "section";
   return (
     <Container>
-      {mode === "omni" && (
-        <h2 className={documentClass("h2")}>Configure your Omni</h2>
-      )}
-      {mode === "omni" && (
+      {mode === "omni" ? (
+        <OmniProgress step={step === 5 && allReady ? 2 : 1} />
+      ) : (
         <p className={documentClass("p")}>
-          Active Omni identity-provider URL:{" "}
-          <code className={documentClass("code")}>
-            {status?.active_issuer ?? "Loading…"}
-          </code>
+          {step === 2
+            ? "Step 1 of 2 · Prepare HTTPS"
+            : "Step 2 of 2 · Verify and save"}
         </p>
       )}
-      <p className={documentClass("p")}>
-        {mode === "access"
-          ? step === 2
-            ? "Step 1 of 2 · Prepare HTTPS"
-            : "Step 2 of 2 · Verify and save"
-          : step === 4
-            ? "Step 2 of 3 · Find Omni"
-            : "Step 3 of 3 · Check and configure"}
-      </p>
       {integration.error && (
         <p className={documentClass("p")} role="alert">
           {integration.error.message}
@@ -603,20 +595,7 @@ export default function SetupFlow({
         <>
           <h3 className={documentClass("h3")}>Where do you open Omni?</h3>
           <p className={documentClass("p")}>
-            Companion is ready at{" "}
-            <Link
-              href={settings.companion_url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {settings.companion_url}
-            </Link>
-            . Opening a different hostname may require signing in again.
-          </p>
-          <p className={documentClass("p")}>
-            {address
-              ? "We found this address in your settings. Confirm it or paste the address you normally use."
-              : "Paste the address you use to open Omni. You don’t need to change Docker settings."}
+            Companion · {settings.companion_url}
           </p>
           <TextField
             label="Omni address"
@@ -743,6 +722,8 @@ export default function SetupFlow({
                     { address: address.trim(), certificate },
                   );
                   setOmniAddress(result.origin);
+                  setPlan(null);
+                  setAccepted(false);
                   const endpoints = {
                     ...settings,
                     omni_url:
@@ -928,32 +909,44 @@ export default function SetupFlow({
               Checking Companion, Omni and the backup receiver…
             </p>
           )}
-          {checks && (
-            <section aria-label="Live connection checks">
-              <ul>
-                {checks.checks.map((result) => (
-                  <li key={result.service}>
-                    <StatusLight variant={result.ok ? "positive" : "negative"}>
-                      {result.service}:{" "}
-                      {result.ok
-                        ? result.service === "Omni"
-                          ? "Reachable"
-                          : "Verified"
-                        : "Needs attention"}
-                    </StatusLight>
-                    {!result.ok && (
-                      <p className={documentClass("p")}>{result.message}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <p className={documentClass("p")}>
-                These checks run from Companion. Your first Omni backup will
-                also verify the connection from Omni.
-              </p>
-            </section>
+          {allReady ? (
+            <p className={documentClass("p")}>
+              Omni · {settings.omni_url}
+              <br />
+              Sign-in and backups · {settings.companion_url}
+            </p>
+          ) : (
+            <>
+              {checks && (
+                <section aria-label="Live connection checks">
+                  <ul>
+                    {checks.checks.map((result) => (
+                      <li key={result.service}>
+                        <StatusLight
+                          variant={result.ok ? "positive" : "negative"}
+                        >
+                          {result.service}:{" "}
+                          {result.ok
+                            ? result.service === "Omni"
+                              ? "Reachable"
+                              : "Verified"
+                            : "Needs attention"}
+                        </StatusLight>
+                        {!result.ok && (
+                          <p className={documentClass("p")}>{result.message}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={documentClass("p")}>
+                    These checks run from Companion. Your first Omni backup will
+                    also verify the connection from Omni.
+                  </p>
+                </section>
+              )}
+              {addresses}
+            </>
           )}
-          {addresses}
           {settings.companion_url !== status?.active_issuer && (
             <Button
               variant="accent"
@@ -988,34 +981,53 @@ export default function SetupFlow({
               Check again
             </Button>
           </ButtonGroup>
-          <Button
-            variant="accent"
-            isDisabled={
-              busy ||
-              !allReady ||
-              settings.companion_url !== status?.active_issuer
-            }
-            onPress={() => {
-              void work(async () => {
-                await api("/api/omni/connection/finish", settings);
-                await queryClient.invalidateQueries({ queryKey: ["omni"] });
-                await queryClient.invalidateQueries({
-                  queryKey: ["admin"],
-                });
-                await queryClient.invalidateQueries({
-                  queryKey: ["omni-connection"],
-                });
-                ToastQueue.positive(
-                  "Network checks passed. Finish the Omni configuration below.",
-                );
-              });
-            }}
-          >
-            Save verified network
-          </Button>
           <Disclosure styles={style({ marginY: 24 })}>
             <DisclosureTitle>Advanced settings</DisclosureTitle>
             <DisclosurePanel>
+              <Button
+                variant="secondary"
+                isDisabled={
+                  busy ||
+                  !allReady ||
+                  settings.companion_url !== status?.active_issuer
+                }
+                onPress={() => {
+                  void work(async () => {
+                    await api("/api/omni/connection/finish", settings);
+                    await queryClient.invalidateQueries({ queryKey: ["omni"] });
+                    await queryClient.invalidateQueries({
+                      queryKey: ["admin"],
+                    });
+                    await queryClient.invalidateQueries({
+                      queryKey: ["omni-connection"],
+                    });
+                    ToastQueue.positive(
+                      "Network checks passed. Finish the Omni configuration below.",
+                    );
+                  });
+                }}
+              >
+                Save verified network
+              </Button>
+              {!source.trim() && (
+                <Button
+                  isDisabled={busy}
+                  variant="secondary"
+                  onPress={() => {
+                    void work(async () => {
+                      setPlan(
+                        await api<Plan>("/api/omni/plan", {
+                          integration: settings,
+                          primary_config: "",
+                        }),
+                      );
+                      setAccepted(false);
+                    });
+                  }}
+                >
+                  Preview overlay only
+                </Button>
+              )}
               <div>
                 <h4>Manual addresses</h4>
                 <p className={documentClass("p")}>
@@ -1094,14 +1106,11 @@ export default function SetupFlow({
               )}
             </DisclosurePanel>
           </Disclosure>
-          <h3 className={documentClass("h3")}>
-            1. Import your current omni.yaml
-          </h3>
+          <h3 className={documentClass("h3")}>Import your current omni.yaml</h3>
           <p className={documentClass("p")}>
-            On Unraid, find <code>/mnt/user/appdata/omni/omni.yaml</code>{" "}
-            (inside the container, <code>/config/omni.yaml</code>). Keep the
-            original private. Upload a copy here while Omni is running.
-            Companion reads it in memory.
+            Upload <code>/mnt/user/appdata/omni/omni.yaml</code> from Unraid{" "}
+            (inside the container, <code>/config/omni.yaml</code>). Companion
+            previews changes automatically and keeps the original in memory.
           </p>
           <FilePicker
             label="Import Omni configuration (maximum 256 KiB)"
@@ -1116,15 +1125,22 @@ export default function SetupFlow({
                 setAccepted(false);
               } else
                 void work(async () => {
+                  setPlan(null);
+                  setAccepted(false);
+                  setSource("");
+                  setImportFile(null);
                   if (file.size > 262144)
                     throw new Error("Configuration exceeds 256 KiB");
                   const text = await file.text();
+                  if (!text.trim())
+                    throw new Error("Choose a non-empty Omni configuration.");
                   setSource(text);
                   setImportFile(file);
-                  setPlan(null);
-                  setAccepted(false);
-                  setNotice(
-                    "Configuration imported for inspection. It has not been applied.",
+                  setPlan(
+                    await api<Plan>("/api/omni/plan", {
+                      integration: settings,
+                      primary_config: text,
+                    }),
                   );
                 });
             }}
@@ -1134,6 +1150,7 @@ export default function SetupFlow({
             <DisclosurePanel>
               <TextArea
                 label="Or paste configuration"
+                isDisabled={busy}
                 value={source}
                 onChange={(value) => {
                   setImportFile(null);
@@ -1145,31 +1162,25 @@ export default function SetupFlow({
               />
             </DisclosurePanel>
           </Disclosure>
-          <h3 className={documentClass("h3")}>2. Review the replacement</h3>
-          {!source.trim() && (
-            <p>
-              Import your file for a complete replacement. Without it, you can
-              only preview a proposed overlay.
-            </p>
+          {!plan && source.trim() && (
+            <Button
+              isDisabled={busy}
+              onPress={() => {
+                void work(async () => {
+                  setPlan(
+                    await api<Plan>("/api/omni/plan", {
+                      integration: settings,
+                      primary_config: source,
+                    }),
+                  );
+                  setAccepted(false);
+                });
+              }}
+              variant="accent"
+            >
+              Review changes
+            </Button>
           )}
-          <Button
-            isDisabled={busy}
-            onPress={() => {
-              void work(async () => {
-                setPlan(
-                  await api<Plan>("/api/omni/plan", {
-                    integration: settings,
-                    primary_config: source,
-                  }),
-                );
-                setAccepted(false);
-              });
-            }}
-            type="button"
-            variant="accent"
-          >
-            {source.trim() ? "Review changes" : "Preview overlay only"}
-          </Button>
           {plan && (
             <div className={classes("recovery-box")}>
               <h3 className={documentClass("h3")}>
@@ -1225,13 +1236,13 @@ export default function SetupFlow({
               {source.trim() ? (
                 <>
                   <h3 className={documentClass("h3")}>
-                    3. Download the replacement
+                    Download the replacement
                   </h3>
                   <p>
-                    Downloading registers the callback in Companion now. It
-                    leaves the running Omni unchanged. Check that your Companion
-                    email matches an Omni administrator and save the old
-                    callback for rollback.
+                    Downloading saves the verified network and registers the
+                    callback in Companion now. It leaves the running Omni
+                    unchanged. Check that your Companion email matches an Omni
+                    administrator and save the old callback for rollback.
                   </p>
                 </>
               ) : (
@@ -1256,7 +1267,7 @@ export default function SetupFlow({
               <ButtonGroup slot={null}>
                 {source.trim() && (
                   <Button
-                    variant="secondary"
+                    variant="accent"
                     isDisabled={
                       !accepted ||
                       busy ||
@@ -1265,6 +1276,7 @@ export default function SetupFlow({
                     }
                     onPress={() => {
                       void work(async () => {
+                        await api("/api/omni/connection/finish", settings);
                         await downloadOmni("/api/omni/existing/config", {
                           integration: settings,
                           primary_config: source,
@@ -1272,11 +1284,15 @@ export default function SetupFlow({
                         });
                         setAccepted(false);
                         setNotice(
-                          "Replacement downloaded. Continue with step 4 in Omni recovery checks below.",
+                          "Replacement downloaded. Replace the file and restart Omni.",
                         );
                         await queryClient.invalidateQueries({
                           queryKey: ["admin"],
                         });
+                        await queryClient.invalidateQueries({
+                          queryKey: ["omni-connection"],
+                        });
+                        onExport?.();
                       });
                     }}
                   >
@@ -1359,6 +1375,7 @@ export default function SetupFlow({
                             queryKey: ["admin"],
                           });
                           setPlan(null);
+                          onExport?.();
                           await queryClient.invalidateQueries({
                             queryKey: ["omni"],
                           });

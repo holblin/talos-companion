@@ -10,8 +10,8 @@ Keep new bootstrap and existing installation repair separate. After configuratio
 flowchart TB
     New[Generate new YAML] --> Review[Start configuration review]
     Existing[Export reviewed YAML or apply overlay] --> Review
-    Review --> Probe[Companion probes Omni]
-    Probe --> Login[Owner verifies sign-in] --> Backup[Authorize S3 update] --> Upload
+    Review --> Login[Owner confirms sign-in] --> Probe[Check reachability if needed]
+    Probe -->|Reachable| Backup[Authorize S3 update] --> Upload
     Review --> Upload[Observe successful signed snapshot]
     Upload --> Match{Expected cluster?}
     Match -->|Yes| Receipt[Show observed receipt time]
@@ -20,7 +20,7 @@ flowchart TB
     Changed[Issuer or callback changed] --> Reset[Invalidate previous review]
 ```
 
-The reachability check uses the saved origin. A probe cannot confirm a browser session or a path from Omni to S3. The owner can remove a confirmation. Stale review IDs must fail. See the [evidence API](../../../server/storage/evidence/README.md).
+Login confirmation starts the reachability check when needed. While the checks page is open and the chosen cluster has no receipt, refresh the evidence every five seconds. The reachability check uses the saved origin. A probe cannot confirm a browser session or a path from Omni to S3. The owner can remove a confirmation. Stale review IDs must fail. See the [evidence API](../../../server/storage/evidence/README.md).
 
 ## Implementation
 

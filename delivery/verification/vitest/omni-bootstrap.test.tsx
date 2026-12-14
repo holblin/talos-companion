@@ -47,6 +47,12 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string, init?: RequestInit) => {
+      if (path === "/api/recovery/evidence")
+        return Promise.resolve(Response.json({ evidence: { review: null } }));
+      if (path === "/api/companion/access")
+        return Promise.resolve(
+          Response.json({ accesses: [], active_issuer: config.companion_url }),
+        );
       calls.push({ path, method: init?.method ?? "GET" });
       let value: unknown;
       if (path === "/api/omni/bootstrap" && init?.method === "POST") {
@@ -91,7 +97,7 @@ function mount() {
 async function open() {
   const events = userEvent.setup();
   await events.click(
-    screen.getByRole("button", { name: "Set up a new Omni instance" }),
+    await screen.findByRole("button", { name: "Set up a new Omni instance" }),
   );
   await screen.findByRole("textbox", { name: "Planned Omni URL" });
   return events;
@@ -99,7 +105,9 @@ async function open() {
 it("offers new and existing setup explicitly and generates before any live checks", async () => {
   mount();
   expect(
-    screen.getByRole("button", { name: "Connect an existing Omni instance" }),
+    await screen.findByRole("heading", {
+      name: "Connect an existing Omni instance",
+    }),
   ).toBeTruthy();
   expect(calls).toEqual([]);
   const events = await open();

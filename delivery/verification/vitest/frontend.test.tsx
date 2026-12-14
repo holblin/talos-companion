@@ -90,7 +90,19 @@ beforeEach(() => {
       else if (path === "/api/setup" || path === "/api/restore") {
         initialized = true;
         value = {};
-      } else if (path === "/api/companion/access")
+      } else if (path === "/api/recovery/evidence")
+        value = {
+          now: 100,
+          local_present: false,
+          snapshots: {},
+          evidence: {
+            received: {},
+            outcomes: {},
+            max_age_hours: 48,
+            review: null,
+          },
+        };
+      else if (path === "/api/companion/access")
         value = { accesses: [], active_issuer: overview.issuer };
       else if (path === "/api/omni/connection")
         value = { providers: ["tailscale", "cloudflare"] };
@@ -924,11 +936,6 @@ describe("Spectrum frontend workflows", () => {
     await events.click(
       within(screen.getByRole("complementary")).getByRole("link", {
         name: "Omni configuration",
-      }),
-    );
-    await events.click(
-      await screen.findByRole("button", {
-        name: "Connect an existing Omni instance",
       }),
     );
     await screen.findByRole("heading", {

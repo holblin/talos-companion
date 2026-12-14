@@ -67,7 +67,6 @@ import { api, ApiError } from "../api";
 import QueryNotice from "../../components/QueryNotice";
 import RecoveryPlan from "../../setup/RecoveryPlan";
 import RecoveryEvidence from "../../backups/RecoveryEvidence";
-import OmniMilestones from "../../access/OmniMilestones";
 import RecoveryReadiness from "../../backups/RecoveryReadiness";
 import ContextHelp from "../../components/ContextHelp";
 import { type Backup } from "../../backups/backupPresentation";
@@ -1395,7 +1394,6 @@ export default function App() {
                       </DisclosurePanel>
                     </Disclosure>
                   </OmniSetup>
-                  <OmniMilestones />
                 </Suspense>
               </>
             )}

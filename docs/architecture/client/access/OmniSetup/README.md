@@ -13,7 +13,7 @@ flowchart TD
     n3 --> n4["Verify access"]
     n1 --> n4
     n4 --> Origin[Verified Companion address]
-    Origin --> Import[Import primary YAML] --> Review[Review sign-in, advertised URL and S3] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
+    Origin --> Import[Import primary YAML] --> Review[Automatic preview on upload] --> Consent[Owner approves] --> Save[Verify and save network] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
     Origin --> Identity[Companion identity check]
     Origin --> S3[Backup receiver check]
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
