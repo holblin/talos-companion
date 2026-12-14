@@ -56,6 +56,8 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/omni/location` | `connections::location` | [Connector control protocol](access/connections/README.md) |
 | `POST` | `/api/omni/certificate` | `connections::inspect_certificate` | [Connector control protocol](access/connections/README.md) |
 | `POST` | `/api/omni/connection/finish` | `connections::finish` | [Connector control protocol](access/connections/README.md) |
+| `POST` | `/api/omni/host/preview` | `omni_host::preview` | [Guided Omni reconciliation](integration/omni_host/README.md) |
+| `POST` | `/api/omni/host/apply` | `omni_host::apply` | [Guided Omni reconciliation](integration/omni_host/README.md) |
 | `POST` | `/api/omni/apply` | `omni::apply` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/check` | `endpoint_checks::run` | [Endpoint verification](integration/endpoint_checks/README.md) |
 | `GET` | `/api/omni/ca` | `omni::ca` | [Omni configuration lifecycle](integration/omni/README.md) |

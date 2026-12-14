@@ -1,3 +1,4 @@
+import OmniApply from "../OmniApply";
 import { downloadOmni } from "../omniDownloads";
 import Panel from "../../components/Panel";
 import {
@@ -48,6 +49,7 @@ export type Integration = {
   s3_endpoint: string;
 };
 type Status = {
+  host_available?: boolean;
   integration: Integration;
   defaults: Integration;
   active_issuer: string;
@@ -1142,175 +1144,195 @@ export default function SetupFlow({
             </DisclosurePanel>
           </Disclosure>
           <h3 className={documentClass("h3")}>Finish configuring Omni</h3>
-          <p className={documentClass("p")}>
-            Companion HTTPS is active. Omni still needs the sign-in overlay and
-            backup resource below. Apply them to Omni, restart Omni, then test
-            sign-in and make a real backup.
-          </p>
-          <Button
-            isDisabled={busy}
-            onPress={() => {
-              void work(async () => {
-                setPlan(
-                  await api<Plan>("/api/omni/plan", {
-                    integration: settings,
-                    primary_config: source,
-                  }),
-                );
-                setAccepted(false);
-              });
-            }}
-            type="button"
-            variant="accent"
+          {status?.host_available &&
+            allReady &&
+            settings.companion_url === status.active_issuer && (
+              <OmniApply
+                key={JSON.stringify(settings)}
+                integration={settings}
+              />
+            )}
+          <Disclosure
+            defaultExpanded={!status?.host_available}
+            styles={style({ marginY: 24 })}
           >
-            Check configuration & preview
-          </Button>
-          {plan && (
-            <div className={classes("recovery-box")}>
-              <h3 className={documentClass("h3")}>
-                {plan.changes.length
-                  ? `${String(plan.changes.length)} managed settings need adjustment`
-                  : "Managed settings match"}
-              </h3>
-              {!plan.source_checked && (
-                <p className={documentClass("p")}>
-                  No primary configuration was supplied. This is a proposed
-                  configuration, not verification of a running instance.
-                </p>
-              )}
-              <ul>
-                {plan.changes.map((path) => (
-                  <li key={path}>
-                    <code className={documentClass("code")}>{path}</code>
-                  </li>
-                ))}
-              </ul>
+            <DisclosureTitle>Manual setup and downloads</DisclosureTitle>
+            <DisclosurePanel>
               <p className={documentClass("p")}>
-                Callback:{" "}
-                <code className={documentClass("code")}>{plan.callback}</code>
-              </p>
-              <p className={documentClass("p")}>{plan.note}</p>
-              <p className={documentClass("p", classes("hint"))}>
-                Downloads contain credentials. Store them privately. TLS,
-                storage, account UUID, initial administrator roles and EULA
-                acceptance are not rewritten by this repair.
+                Use these files if you manage Omni yourself. Restart Omni after
+                installing the overlay and apply the S3 resource.
               </p>
               <Button
                 isDisabled={busy}
                 onPress={() => {
-                  download("companion-overlay.yaml", plan.overlay);
-                }}
-                type="button"
-                variant="secondary"
-              >
-                Download Omni overlay
-              </Button>{" "}
-              <Button
-                isDisabled={busy}
-                onPress={() => {
-                  download("companion-s3.yaml", plan.s3_resource);
-                }}
-                type="button"
-                variant="secondary"
-              >
-                Download S3 resource
-              </Button>
-              <Checkbox
-                isSelected={accepted}
-                onChange={(value) => {
-                  setAccepted(value);
-                }}
-                styles={style({ width: "full", marginY: 12 })}
-              >
-                {" "}
-                Switch Omni sign-in to this Companion, enable S3 backups, and
-                register the shown callback. I have prepared HTTPS and a
-                recovery copy.
-              </Checkbox>
-              <ButtonGroup slot={null}>
-                {source.trim() && (
-                  <Button
-                    variant="secondary"
-                    isDisabled={!accepted || busy}
-                    onPress={() => {
-                      void work(async () => {
-                        await downloadOmni("/api/omni/existing/config", {
-                          integration: settings,
-                          primary_config: source,
-                          revision: plan.revision,
-                        });
-                        await queryClient.invalidateQueries({
-                          queryKey: ["admin"],
-                        });
-                      });
-                    }}
-                  >
-                    Download reviewed omni.yaml
-                  </Button>
-                )}
-                <Button
-                  variant="accent"
-                  isDisabled={
-                    busy ||
-                    !accepted ||
-                    !allReady ||
-                    status?.active_issuer !== settings.companion_url
-                  }
-                  onPress={() => {
-                    void work(async () => {
-                      await api("/api/oidc", { redirect_uri: plan.callback });
-                      await queryClient.invalidateQueries({
-                        queryKey: ["admin"],
-                      });
-                      ToastQueue.positive(
-                        "Omni callback registered. Apply the downloaded configuration in Omni, then test sign-in and a backup.",
-                      );
-                    });
-                  }}
-                >
-                  Register Omni callback
-                </Button>
-                <Button
-                  isDisabled={
-                    busy ||
-                    !accepted ||
-                    !plan.mounted ||
-                    !checks?.checks.every((result) => result.ok)
-                  }
-                  onPress={() => {
-                    void work(async () => {
-                      await api("/api/omni/apply", {
+                  void work(async () => {
+                    setPlan(
+                      await api<Plan>("/api/omni/plan", {
                         integration: settings,
                         primary_config: source,
-                        revision: plan.revision,
-                      });
-                      await queryClient.invalidateQueries({
-                        queryKey: ["admin"],
-                      });
-                      setPlan(null);
-                      await queryClient.invalidateQueries({
-                        queryKey: ["omni"],
-                      });
-                      setNotice(
-                        "Overlay saved. Restart Omni after activating it and apply the downloaded S3 resource. Companion’s HTTPS identity provider is already active.",
-                      );
-                    });
-                  }}
-                  type="button"
-                  variant="accent"
-                >
-                  Apply managed Omni configuration
-                </Button>
-              </ButtonGroup>
-              {!plan.mounted && (
-                <p className={documentClass("p", classes("hint"))}>
-                  Apply these files using Omni’s administration tools. Companion
-                  cannot restart a remote Omni server.
-                </p>
+                      }),
+                    );
+                    setAccepted(false);
+                  });
+                }}
+                type="button"
+                variant="accent"
+              >
+                Check configuration & preview
+              </Button>
+              {plan && (
+                <div className={classes("recovery-box")}>
+                  <h3 className={documentClass("h3")}>
+                    {!plan.source_checked
+                      ? "Proposed Omni settings"
+                      : plan.changes.length
+                        ? `${String(plan.changes.length)} managed settings need adjustment`
+                        : "Managed settings match"}
+                  </h3>
+                  {!plan.source_checked && (
+                    <p className={documentClass("p")}>
+                      No primary configuration was supplied. This is a proposed
+                      configuration, not verification of a running instance.
+                    </p>
+                  )}
+                  <ul>
+                    {plan.changes.map((path) => (
+                      <li key={path}>
+                        <code className={documentClass("code")}>{path}</code>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={documentClass("p")}>
+                    Callback:{" "}
+                    <code className={documentClass("code")}>
+                      {plan.callback}
+                    </code>
+                  </p>
+                  <p className={documentClass("p")}>{plan.note}</p>
+                  <p className={documentClass("p", classes("hint"))}>
+                    Downloads contain credentials. Store them privately. TLS,
+                    storage, account UUID, initial administrator roles and EULA
+                    acceptance are not rewritten by this repair.
+                  </p>
+                  <Button
+                    isDisabled={busy}
+                    onPress={() => {
+                      download("companion-overlay.yaml", plan.overlay);
+                    }}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Download Omni overlay
+                  </Button>{" "}
+                  <Button
+                    isDisabled={busy}
+                    onPress={() => {
+                      download("companion-s3.yaml", plan.s3_resource);
+                    }}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Download S3 resource
+                  </Button>
+                  <Checkbox
+                    isSelected={accepted}
+                    onChange={(value) => {
+                      setAccepted(value);
+                    }}
+                    styles={style({ width: "full", marginY: 12 })}
+                  >
+                    {" "}
+                    Switch Omni sign-in to this Companion, enable S3 backups,
+                    and register the shown callback. I have prepared HTTPS and a
+                    recovery copy.
+                  </Checkbox>
+                  <ButtonGroup slot={null}>
+                    {source.trim() && (
+                      <Button
+                        variant="secondary"
+                        isDisabled={!accepted || busy}
+                        onPress={() => {
+                          void work(async () => {
+                            await downloadOmni("/api/omni/existing/config", {
+                              integration: settings,
+                              primary_config: source,
+                              revision: plan.revision,
+                            });
+                            await queryClient.invalidateQueries({
+                              queryKey: ["admin"],
+                            });
+                          });
+                        }}
+                      >
+                        Download reviewed omni.yaml
+                      </Button>
+                    )}
+                    <Button
+                      variant="accent"
+                      isDisabled={
+                        busy ||
+                        !accepted ||
+                        !allReady ||
+                        status?.active_issuer !== settings.companion_url
+                      }
+                      onPress={() => {
+                        void work(async () => {
+                          await api("/api/oidc", {
+                            redirect_uri: plan.callback,
+                          });
+                          await queryClient.invalidateQueries({
+                            queryKey: ["admin"],
+                          });
+                          ToastQueue.positive(
+                            "Omni callback registered. Apply the downloaded configuration in Omni, then test sign-in and a backup.",
+                          );
+                        });
+                      }}
+                    >
+                      Register Omni callback
+                    </Button>
+                    <Button
+                      isDisabled={
+                        busy ||
+                        !accepted ||
+                        !plan.mounted ||
+                        !checks?.checks.every((result) => result.ok)
+                      }
+                      onPress={() => {
+                        void work(async () => {
+                          await api("/api/omni/apply", {
+                            integration: settings,
+                            primary_config: source,
+                            revision: plan.revision,
+                          });
+                          await queryClient.invalidateQueries({
+                            queryKey: ["admin"],
+                          });
+                          setPlan(null);
+                          await queryClient.invalidateQueries({
+                            queryKey: ["omni"],
+                          });
+                          setNotice(
+                            "Overlay saved. Restart Omni after activating it and apply the downloaded S3 resource. Companion’s HTTPS identity provider is already active.",
+                          );
+                        });
+                      }}
+                      type="button"
+                      variant="accent"
+                    >
+                      Apply managed Omni configuration
+                    </Button>
+                  </ButtonGroup>
+                  {!plan.mounted && (
+                    <p className={documentClass("p", classes("hint"))}>
+                      Apply these files using Omni’s administration tools.
+                      Companion can only restart Omni through the Unraid helper.
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-
+            </DisclosurePanel>
+          </Disclosure>
           <Disclosure styles={style({ marginY: 24 })}>
             <DisclosureTitle>Connection details</DisclosureTitle>
             <DisclosurePanel>{job?.message}</DisclosurePanel>

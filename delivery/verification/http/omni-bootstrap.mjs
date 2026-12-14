@@ -123,6 +123,11 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     assert.equal((await review()).login,null);
     assert.deepEqual((await review()).uploads,{});
     assert.ok((await download()).includes(settings.client_secret));
+    const hostIntegration = {profile:"lan",companion_url:config.companion_url,omni_url:config.omni_url};
+    assert.equal((await request(port,"/api/omni/host/preview",{body:hostIntegration})).status,401);
+    const refused = await request(port,"/api/omni/host/apply",{cookie,body:{integration:hostIntegration,revision:"old",confirmed:false,key:"fake-key"}});
+    assert.equal(refused.status,400);
+    assert.match(await refused.text(),/Review and confirm/);
     const mismatchedApply = await request(port, "/api/omni/apply", { cookie, body: { integration: { profile: "lan", companion_url: "https://wrong.test", omni_url: config.omni_url, s3_endpoint: "https://wrong.test" } } });
     assert.equal(mismatchedApply.status, 400);
     assert.match(await mismatchedApply.text(), /Installation blocked/);

@@ -1,6 +1,6 @@
 # Deploy on Unraid
 
-For Linux amd64, check the release target `holblin/talos-companion:0.3.21` against [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags). Select an already published tag if the target is pending. For other Docker hosts, follow the [Linux instructions](../README.md#linux-with-docker-compose).
+For Linux amd64, check the release target `holblin/talos-companion:0.3.22` against [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags). Select an already published tag if the target is pending. For other Docker hosts, follow the [Linux instructions](../README.md#linux-with-docker-compose).
 
 The repository includes a build/publish workflow and a template-only bundle generator. Public templates for Companion and Omni are available in [talos-companion-unraid](https://github.com/holblin/talos-companion-unraid). See [publishing instructions](publishing.md) for registry-only Compose installation and Community Apps catalog review, which is separate from public template availability.
 
@@ -75,3 +75,17 @@ docker history talos-companion:local
 Two `COPY` instructions create the final filesystem: certificates and selected connectors, followed by the app and frontend. The final image has no base OS layers. The default includes both Cloudflare Tunnel and the Tailscale daemon; `-cloudflare`, `-tailscale`, and `-minimal` tag suffixes select smaller variants after publication. `USER`, ports, volume declarations, environment variables, entrypoint, and healthcheck are image configuration, not extra filesystem layers. The `/data` volume and Docker’s injected `/etc/hosts`, `/etc/hostname`, and resolver files are runtime mounts, not application image contents.
 
 The healthcheck is implemented in the Rust binary, so it requires no shell or curl. The running image is read-only except for `/data` and the explicitly mounted destination.
+
+## Guided Apply for an existing Omni
+
+This optional integration is for a private Unraid host running the official root Omni image as **Omni** with only `--config-path=/config/omni.yaml`, a writable bind from `/mnt/user/appdata/omni`, and a trusted TLS endpoint at `https://127.0.0.1:8443`. It expects **talos-companion** with its own PID namespace, UID 99 and `/mnt/user/appdata/talos-companion` at `/data`. Protect both appdata directories from untrusted writes. Other layouts retain manual downloads.
+
+1. Review the [launcher](../delivery/operations/omni-host/start.sh) before installing it as **Companion Omni Apply** in User Scripts. It runs a separate privileged process. Replace the two origins with exact HTTPS origins without trailing slashes and pin the published image digest for the Companion release. Keep the Docker socket out of Companion.
+2. Run once and verify the read-only result. Schedule at array startup after Docker is available or use a custom schedule of `*/5 * * * *` to retry startup. The process holds a lock while running. The schedule never initiates an apply.
+3. Sign in over HTTPS with a Companion administrator email in Omni's initialUsers. Under **Omni configuration**, pass the network checks and choose **Review live Omni configuration**. Confirm the public Omni URL reaches the correct server, the server trusts Companion HTTPS, and the listed user can still administer Omni. Keep independent recovery access and save the old callback and S3 resource privately.
+4. Create a temporary Admin service account in the current Omni, or use `omnictl serviceaccount create companion-setup -r Admin -t 1h` from an authenticated workstation. Enter only the key value in the masked field. Confirm the switch and choose **Apply and restart Omni** once. Remove the temporary account afterward.
+5. Keep Companion open. Test a new Omni login in a private window and verify a real backup arrives. The S3 resource is applied even if no YAML fields differ. YAML formatting and comments may change. The original is saved as a private `omni.before-companion-<uuid>.yaml` beside the primary file.
+
+If the request times out, inspect the running configuration, callback and S3 resource before retrying. For manual rollback, stop Omni, restore the matching private copy as `omni.yaml` with mode 0600, start Omni and restore the previous callback and S3 settings as needed. YAML rollback cannot undo an accepted S3 update. A crash may leave a private temporary resource file in the config directory. Remove it after reconciliation.
+
+To retire or upgrade the helper, disable the schedule, verify the PID in `/run/companion-omni.pid` belongs to the helper, stop it when idle and remove its stale socket from Companion appdata. Replace the pinned digest before relaunching. See the [protocol and failure diagram](architecture/server/integration/omni_host/README.md).

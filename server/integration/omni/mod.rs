@@ -69,7 +69,7 @@ pub struct Request {
     pub primary_config: String,
     pub revision: Option<String>,
 }
-fn origin(value: &str) -> Result<String> {
+pub(super) fn origin(value: &str) -> Result<String> {
     let u = url::Url::parse(value).map_err(|_| bad("Enter a complete HTTPS origin"))?;
     if u.scheme() != "https"
         || u.host_str().is_none()
@@ -85,7 +85,7 @@ fn origin(value: &str) -> Result<String> {
     }
     Ok(u.as_str().trim_end_matches('/').to_string())
 }
-fn validate(i: &Integration) -> Result<()> {
+pub(super) fn validate(i: &Integration) -> Result<()> {
     origin(&i.companion_url)?;
     origin(&i.omni_url)?;
     if i.profile == Profile::Tailscale
@@ -98,7 +98,7 @@ fn validate(i: &Integration) -> Result<()> {
     }
     Ok(())
 }
-fn parse(text: &str) -> Result<Value> {
+pub(super) fn parse(text: &str) -> Result<Value> {
     if text.len() > LIMIT {
         return Err(bad("Omni configuration exceeds 256 KiB"));
     }
@@ -113,7 +113,7 @@ fn parse(text: &str) -> Result<Value> {
     }
     Ok(value)
 }
-fn merge(target: &mut Value, overlay: &Value) {
+pub(super) fn merge(target: &mut Value, overlay: &Value) {
     if let (Some(a), Some(b)) = (target.as_object_mut(), overlay.as_object()) {
         for (k, v) in b {
             merge(a.entry(k).or_insert(Value::Null), v);
@@ -123,9 +123,12 @@ fn merge(target: &mut Value, overlay: &Value) {
     }
 }
 fn overlay(store: &Store, i: &Integration) -> Value {
-    json!({"auth":{"auth0":{"enabled":false},"saml":{"enabled":false},"webauthn":{"enabled":false},"oidc":{"enabled":true,"providerURL":i.companion_url.trim_end_matches('/'),"clientID":store.client_id,"clientSecret":store.client_secret,"scopes":["openid","email","profile"]}},"etcdBackup":{"s3Enabled":true,"localPath":null}})
+    auth_overlay(&i.companion_url, &store.client_id, &store.client_secret)
 }
-fn differences(source: &Value, expected: &Value, prefix: &str, out: &mut Vec<String>) {
+pub(super) fn auth_overlay(issuer: &str, client: &str, secret: &str) -> Value {
+    json!({"auth":{"auth0":{"enabled":false},"saml":{"enabled":false},"webauthn":{"enabled":false},"oidc":{"enabled":true,"providerURL":issuer.trim_end_matches('/'),"clientID":client,"clientSecret":secret,"scopes":["openid","email","profile"]}},"etcdBackup":{"s3Enabled":true,"localPath":null}})
+}
+pub(super) fn differences(source: &Value, expected: &Value, prefix: &str, out: &mut Vec<String>) {
     if let Some(map) = expected.as_object() {
         for (k, v) in map {
             let path = if prefix.is_empty() {
@@ -139,7 +142,7 @@ fn differences(source: &Value, expected: &Value, prefix: &str, out: &mut Vec<Str
         out.push(prefix.into());
     }
 }
-fn read_optional(path: &Path) -> Result<Vec<u8>> {
+pub(super) fn read_optional(path: &Path) -> Result<Vec<u8>> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if !m.file_type().is_file() || m.len() > LIMIT as u64 => Err(bad(
             "Managed config must be a regular file smaller than 256 KiB",
@@ -150,6 +153,9 @@ fn read_optional(path: &Path) -> Result<Vec<u8>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
         Err(e) => Err(anyhow::Error::from(e).into()),
     }
+}
+pub(super) fn s3_resource(issuer: &str, access: &str, secret: &str) -> Value {
+    json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":issuer,"accesskeyid":access,"secretaccesskey":secret,"sessiontoken":""}})
 }
 fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     validate(&req.integration)?;
@@ -175,12 +181,16 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     hash.update(&file);
     hash.update(&primary);
     hash.update(serde_json::to_vec(&req.integration).map_err(anyhow::Error::from)?);
-    let s3 = json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":origin(&req.integration.companion_url)?,"accesskeyid":store.s3_access_key,"secretaccesskey":store.s3_secret_key,"sessiontoken":""}});
+    let s3 = s3_resource(
+        &origin(&req.integration.companion_url)?,
+        &store.s3_access_key,
+        &store.s3_secret_key,
+    );
     Ok(
         json!({"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{}/oidc/consume",origin(&req.integration.omni_url)?),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
     )
 }
-fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(super) fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().ok_or_else(|| bad("Invalid managed path"))?;
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(anyhow::Error::from)?;
     tmp.write_all(bytes).map_err(anyhow::Error::from)?;
@@ -226,7 +236,7 @@ pub async fn status(State(app): State<App>, headers: HeaderMap) -> Result<Json<V
     let store = app.store.read().await;
     let s = store.as_ref().ok_or_else(denied)?;
     Ok(Json(
-        json!({"integration":s.integration,"active_issuer":app.issuer(),"mounted":Path::new(MANAGED).is_dir(),"restart_pending":!s.integration.companion_url.is_empty() && s.integration.companion_url!=app.issuer(),"defaults":defaults(&app,s)}),
+        json!({"integration":s.integration,"active_issuer":app.issuer(),"host_available":app.data.join("omni-apply.sock").exists(),"mounted":Path::new(MANAGED).is_dir(),"restart_pending":!s.integration.companion_url.is_empty() && s.integration.companion_url!=app.issuer(),"defaults":defaults(&app,s)}),
     ))
 }
 pub async fn preview(

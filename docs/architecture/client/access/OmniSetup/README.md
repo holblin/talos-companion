@@ -20,6 +20,9 @@ flowchart TD
     Fetch --> Compare{Owner verified SHA-256?}
     Compare -->|Yes| Field[Public trust certificate]
     Compare -->|No| Discard[Discard preview]
+    Continue --> Verified{Host helper and verified network?}
+    Verified -->|Yes| Live[Review and confirm live switch]
+    Verified -->|No| Manual[Manual downloads]
     File[Select or paste public PEM] --> Field
     Field --> Continue[Verify location before saving]
 ```

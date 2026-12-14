@@ -1,5 +1,7 @@
 # Connect Talos Omni
 
+On a compatible Unraid host, use [guided Apply](unraid.md#guided-apply-for-an-existing-omni) to review the live configuration and authorize a restart and S3 update. Without a source file the manual plan only lists proposed settings.
+
 ## Connect an existing Omni with self-signed HTTPS
 
 Open **Omni configuration → Connect an existing Omni instance**. Choose verified Companion access, then enter the HTTPS address you use for Omni, including any custom port. Use a hostname or IP listed in the certificate.
