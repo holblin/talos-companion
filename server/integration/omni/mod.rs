@@ -68,6 +68,8 @@ pub struct Request {
     #[serde(default)]
     pub primary_config: String,
     pub revision: Option<String>,
+    #[serde(default)]
+    pub migrate_address: bool,
 }
 pub(crate) fn origin(value: &str) -> Result<String> {
     let u = url::Url::parse(value).map_err(|_| bad("Enter a complete HTTPS origin"))?;
@@ -173,11 +175,33 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     }
     let desired = overlay(store, &req.integration);
     let mut changes = vec![];
-    let mut full = desired.clone();
-    full["services"] = json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
     let supplied = !req.primary_config.trim().is_empty();
+    let target = origin(&req.integration.omni_url)?;
+    let previous_address = primary_source
+        .pointer("/services/api/advertisedURL")
+        .map(|v| {
+            origin(
+                v.as_str()
+                    .ok_or_else(|| bad("Invalid advertised Omni address"))?,
+            )
+        })
+        .transpose()?;
+    let mismatch = supplied && previous_address.as_ref().is_some_and(|url| url != &target);
+    if req.migrate_address && !mismatch {
+        return Err(bad(
+            "Address migration requires a different advertised URL in the imported file",
+        ));
+    }
+    let callback_origin = if mismatch && !req.migrate_address {
+        previous_address.as_ref().unwrap_or(&target)
+    } else {
+        &target
+    };
     if supplied {
-        differences(&primary_source, &full, "", &mut changes);
+        if req.migrate_address {
+            changes.push("services.api.advertisedURL".into());
+        }
+        differences(&primary_source, &desired, "", &mut changes);
         if primary_source["etcdBackup"]
             .get("localPath")
             .is_some_and(Value::is_null)
@@ -189,15 +213,16 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     }
     let public_origin = |field: &Value| field.as_str().and_then(|s| origin(s).ok());
     let previous_provider = public_origin(&primary_source["auth"]["oidc"]["providerURL"]);
-    let previous_address = public_origin(&primary_source["services"]["api"]["advertisedURL"]);
+
     let mut hash = Sha256::new();
     hash.update(serde_json::to_vec(store).map_err(anyhow::Error::from)?);
     hash.update(&file);
     hash.update(&primary);
+    hash.update([u8::from(req.migrate_address)]);
     hash.update(serde_json::to_vec(&req.integration).map_err(anyhow::Error::from)?);
     let s3 = backup_resource(store, &origin(&req.integration.companion_url)?);
     Ok(
-        json!({"previous_provider":previous_provider,"previous_address":previous_address,"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{}/oidc/consume",origin(&req.integration.omni_url)?),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
+        json!({"address_conflict":mismatch && !req.migrate_address,"migrate_address":req.migrate_address,"previous_provider":previous_provider,"previous_address":previous_address,"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{callback_origin}/oidc/consume"),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
     )
 }
 fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -325,6 +350,11 @@ pub async fn apply(
     let planned = plan(&store, &req, directory)?;
     if req.revision.as_deref() != planned["revision"].as_str() {
         return Err(bad("Configuration changed. Preview again before applying"));
+    }
+    if req.migrate_address || planned["address_conflict"] == true {
+        return Err(bad(
+            "Verify the existing advertised address before applying an overlay",
+        ));
     }
     let path = directory.join("companion.yaml");
     let previous = read_optional(&path)?;
@@ -690,9 +720,17 @@ pub async fn download_existing(
             "Configuration changed. Preview again before downloading",
         ));
     }
+    if planned["address_conflict"] == true {
+        return Err(bad(
+            "Verify the existing advertised Omni address or explicitly preview an address migration",
+        ));
+    }
     let mut value = parse(&req.primary_config)?;
     let mut replacement = overlay(&store, &req.integration);
-    replacement["services"] = json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
+    if req.migrate_address {
+        replacement["services"] =
+            json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
+    }
     merge(&mut value, &replacement);
     value["etcdBackup"]
         .as_object_mut()

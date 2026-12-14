@@ -71,6 +71,9 @@ beforeEach(() => {
         typeof init?.body === "string"
           ? (JSON.parse(init.body) as Partial<Integration> & {
               cleanup_provider?: boolean;
+              primary_config?: string;
+              integration?: Integration;
+              migrate_address?: boolean;
             })
           : {};
       if (init?.method === "POST" || init?.method === "DELETE")
@@ -214,6 +217,12 @@ beforeEach(() => {
         value = { origin: "https://omni.existing.test" };
       else if (path === "/api/omni/plan")
         value = {
+          previous_address: "https://lan.test:8443",
+          address_conflict:
+            body.primary_config?.includes("lan.test") &&
+            body.integration?.omni_url !== "https://lan.test:8443" &&
+            !body.migrate_address,
+          migrate_address: body.migrate_address,
           revision: "test",
           changes: ["auth.oidc.enabled"],
           callback: "https://omni.existing.test/oidc/consume",
@@ -553,7 +562,7 @@ it("blocks Omni configuration until an access method has been verified", async (
     screen.queryByRole("button", { name: "Use this access for Omni" }),
   ).toBeNull();
 });
-it("requires explicit issuer consent and uses the selected automatic endpoints for Omni", async () => {
+it("requires explicit issuer consent and keeps the verified Omni address independent of Tailscale", async () => {
   accesses = [local, cloud, tailscale].map((integration) => ({
     integration,
     verified_at: 100,
@@ -579,7 +588,11 @@ it("requires explicit issuer consent and uses the selected automatic endpoints f
   );
   await events.click(screen.getByRole("button", { name: "Continue" }));
   await screen.findByRole("heading", { name: "Network checks passed" });
-  const expected = { ...tailscale, s3_endpoint: tailscale.companion_url };
+  const expected = {
+    ...tailscale,
+    omni_url: "https://omni.existing.test",
+    s3_endpoint: tailscale.companion_url,
+  };
   expect(posted.find((p) => p.path === "/api/omni/check")?.body).toEqual(
     expected,
   );
@@ -604,22 +617,16 @@ it("requires fingerprint confirmation and clears imported trust on address chang
   );
   const address = await screen.findByRole("textbox", { name: "Omni address" });
   await events.type(address, "omni.existing.test");
-  await events.click(
-    screen.getByRole("button", { name: "Fetch certificate from Omni" }),
-  );
+
   await screen.findByText(/AB:AB:AB/);
   const field = screen.getByRole("textbox", {
     name: /Public trust certificate/,
   });
   expect(field.textContent).toBe("");
-  expect(
-    screen.getByRole("button", { name: "Continue" }).hasAttribute("disabled"),
-  ).toBe(true);
-  await events.click(
-    screen.getByRole("button", { name: /Fingerprints match/ }),
-  );
-  expect(screen.getByDisplayValue(pem.replaceAll("\n", " "))).toBe(field);
+  expect(posted.some((p) => p.path === "/api/omni/location")).toBe(false);
+  screen.getByRole("button", { name: "Use certificate and continue" });
   await events.type(address, "2");
+  expect(screen.queryByText(/AB:AB:AB/)).toBeNull();
   expect(field.textContent).toBe("");
   const picker = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (!picker) throw new Error("Missing certificate picker");
@@ -910,9 +917,9 @@ it("offers local preparation when no saved route can be checked", async () => {
   expect(posted).toEqual([]);
 });
 
-it("preselects the only verified address and previews an uploaded file without saving changes", async () => {
-  accesses = [{ integration: local, verified_at: 100 }];
-  issuer = local.companion_url;
+it("automatically previews trust, connects once and keeps the verified Omni address with Cloudflare", async () => {
+  accesses = [{ integration: cloud, verified_at: 100 }];
+  issuer = cloud.companion_url;
   const user = userEvent.setup();
   mount(<OmniConfiguration />);
   const use = await screen.findByRole("button", {
@@ -928,8 +935,22 @@ it("preselects the only verified address and previews an uploaded file without s
     "omni.existing.test",
   );
   expect(screen.getByText("Step 2 of 6 · Connect")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.click(
+    await screen.findByRole(
+      "button",
+      { name: "Use certificate and continue" },
+      { timeout: 3000 },
+    ),
+  );
   await screen.findByText("Step 3 of 6 · Review");
+  expect(
+    posted.filter((p) => p.path === "/api/omni/location").map((p) => p.body),
+  ).toEqual([{ address: "omni.existing.test", certificate: pem }]);
+  expect(posted.find((p) => p.path === "/api/omni/check")?.body).toEqual({
+    ...cloud,
+    omni_url: "https://omni.existing.test",
+    s3_endpoint: cloud.companion_url,
+  });
   const input = document.querySelector<HTMLInputElement>("input[type=file]");
   if (!input) throw new Error("Missing file picker");
   const file = new File(["auth: {}"], "omni.yaml");
@@ -951,4 +972,24 @@ it("preselects the only verified address and previews an uploaded file without s
         p.path === "/api/omni/existing/config",
     ),
   ).toBe(false);
+
+  expect(screen.queryByText(/Advertise https/)).toBeNull();
+  const other = new File(["services: {}"], "existing.yaml");
+  Object.defineProperty(other, "text", {
+    value: () =>
+      Promise.resolve(
+        "services: {api: {advertisedURL: https://lan.test:8443}}",
+      ),
+  });
+  await user.upload(input, other);
+  await screen.findByText("Omni addresses differ");
+  expect(
+    screen.queryByRole("button", { name: "Download reviewed omni.yaml" }),
+  ).toBeNull();
+  await user.click(screen.getByRole("button", { name: /Keep and check/ }));
+  await screen.findByText("Your updated omni.yaml");
+  expect(
+    posted.filter((p) => p.path === "/api/omni/check").at(-1)?.body,
+  ).toMatchObject({ omni_url: "https://lan.test:8443" });
+  expect(screen.queryByText(/Advertise https/)).toBeNull();
 });

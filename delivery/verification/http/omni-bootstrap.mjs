@@ -205,9 +205,9 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     assert.equal(checked.connected, false);
     assert.equal(checked.bootstrap.account_id, first.account_id);
     assert.ok(await download());
-    // Existing installation updates also align the advertised API URL with the callback.
+    // A connector default must never silently migrate an existing advertised API URL.
     const original = {
-      services: {api: {advertisedURL:"https://old.test:8443", certFile:"/config/keep.crt"},machineAPI:{advertisedURL:"grpc://lan.test:8090"}},
+      services: {api: {advertisedURL:"https://old.test:8443/", certFile:"/config/keep.crt"},machineAPI:{advertisedURL:"grpc://lan.test:8090"}},
       etcdBackup: {localPath:"/old",keep:"backup-option"},
       account: { id: "keep-permanent-uuid", name: "Existing" },
       storage: {
@@ -229,7 +229,16 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
       omni_url: "https://existing.invalid",
       s3_endpoint: "https://companion-s3.example.test",
     };
-    const req = { integration, primary_config: JSON.stringify(original) };
+    const conflict = { integration, primary_config: JSON.stringify(original) };
+    const previewPlan = async body => (await request(port,"/api/omni/plan",{cookie,body})).json();
+    const kept = await previewPlan(conflict);
+    assert.equal(kept.address_conflict,true);
+    assert.equal(kept.callback,"https://old.test:8443/oidc/consume");
+    assert.ok(!kept.changes.includes("services.api.advertisedURL"));
+    for (const migrate_address of [false,true]) {
+      assert.equal((await request(port,"/api/omni/existing/config",{cookie,body:{...conflict,migrate_address,revision:kept.revision}})).status,400);
+    }
+    const req = {...conflict,migrate_address:true};
     const preview = await request(port, "/api/omni/plan", {
       cookie,
       body: req,
@@ -285,6 +294,18 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     ).json();
     assert.equal(after.client_secret, settings.client_secret);
     assert.equal(after.redirect_uri, integration.omni_url + "/oidc/consume");
+    for (const services of [original.services, {}]) {
+      const body = {integration:{...integration,profile:"cloudflare",omni_url:"https://old.test:8443"},primary_config:JSON.stringify({...original,services})};
+      const safe = await previewPlan(body);
+      assert.equal(safe.address_conflict,false);
+      assert.ok(!safe.changes.includes("services.api.advertisedURL"));
+      const result=await request(port,"/api/omni/existing/config",{cookie,body:{...body,revision:safe.revision}});
+      assert.equal(result.status,200);
+      const yaml=await result.text();
+      if (services.api) assert.ok(yaml.includes("advertisedURL: https://old.test:8443/"));
+      else assert.ok(!yaml.includes("advertisedURL"));
+      assert.equal((await (await request(port,"/api/overview",{cookie})).json()).redirect_uri,"https://old.test:8443/oidc/consume");
+    }
     // A different existing callback invalidates bootstrap downloads until explicitly regenerated.
     assert.equal(
       (await request(port, "/api/omni/bootstrap/config", { cookie })).status,

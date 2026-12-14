@@ -25,7 +25,7 @@ This is an initial implementation. The S3 backend uses the upstream experimental
 
 ## Install Companion
 
-Use a Linux amd64 host outside the cluster. Choose one path and keep the setup port on a trusted network. The release target for this checkout is `holblin/talos-companion:0.3.24`. Check [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags) before pulling. If that tag is pending, choose a published version or build this checkout locally.
+Use a Linux amd64 host outside the cluster. Choose one path and keep the setup port on a trusted network. The release target for this checkout is `holblin/talos-companion:0.3.25`. Check [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags) before pulling. If that tag is pending, choose a published version or build this checkout locally.
 
 ### Linux with Docker Compose
 

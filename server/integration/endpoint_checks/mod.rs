@@ -248,7 +248,17 @@ pub async fn run(
     };
     let client = endpoint_client(&integration.profile)?;
     let omni = async {
-        let response = client.get(origin(&integration.omni_url)?).send().await?;
+        let url = origin(&integration.omni_url)?;
+        let profile = if url.host_str().is_some_and(|host| host.ends_with(".ts.net")) {
+            Profile::Tailscale
+        } else {
+            Profile::Lan
+        };
+        let response = endpoint_client(&profile)
+            .map_err(|e| anyhow::anyhow!(e.1))?
+            .get(url)
+            .send()
+            .await?;
         anyhow::ensure!(
             response.status().is_success() || response.status().is_redirection(),
             "Omni returned an unsuccessful HTTP response"

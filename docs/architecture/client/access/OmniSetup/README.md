@@ -13,21 +13,25 @@ flowchart TD
     n3 --> n4["Verify access"]
     n1 --> n4
     n4 --> Origin[Verified Companion address]
-    Origin --> Import[Import primary YAML] --> Review[Automatic preview on upload] --> Consent[Owner approves] --> Save[Verify and save network] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
+    Origin --> Import[Import primary YAML] --> Review[Automatic preview on upload] --> Match{Advertised address matches or absent?}
+    Match -->|No| Choice{Owner choice}
+    Choice -->|Keep| Check[Check imported address] --> Review
+    Choice -->|Migrate| New[Preview explicit URL change] --> Consent
+    Match -->|Yes| Consent[Owner approves] --> Save[Verify and save network] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
     Origin --> Identity[Companion identity check]
     Origin --> S3[Backup receiver check]
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
-    Address[Omni HTTPS address] --> Fetch[Identify supplied root CA or self-signed server certificate]
+    Address[Omni HTTPS address] --> Fetch[Automatically preview certificate after typing]
     Fetch --> Compare{Owner verified SHA-256?}
-    Compare -->|Yes| Field[Public trust certificate]
+    Compare -->|Yes| Field[Use certificate and continue]
     Compare -->|No| Discard[Discard preview]
     File[Select or paste public PEM] --> Field
     Field --> Continue[Verify location before saving]
 ```
 
-For existing Omni, display the certificate field alongside the address. A pending fingerprint comparison blocks Continue. Changing the address clears the draft and preview. A local file must contain one public PEM certificate of at most 32 KiB. Reject private keys before submission. See the [owner procedure](../../../../omni.md).
+For existing Omni, display the certificate field alongside the address. After 600 ms of inactivity fetch a preview. Never trust it until the owner compares the fingerprint and selects Use certificate and continue. Changing the address clears the draft and preview. Ignore stale responses and give manual PEM input priority. A local file must contain one public PEM certificate of at most 32 KiB. Reject private keys before submission. See the [owner procedure](../../../../omni.md).
 
-Display the selected Companion URL as the backup receiver. Use it for checks, saving and plan requests even if a cached response includes a legacy S3 address. Only the advertised Omni address is editable in manual settings.
+Display the selected Companion URL as the backup receiver. Use it for checks, saving and plan requests even if a cached response includes a legacy S3 address. Every provider checks the Omni location returned by HTTPS verification. Never substitute a connector default for it.
 
 ## Implementation
 

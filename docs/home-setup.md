@@ -19,7 +19,7 @@ After startup, validate the connection and configure Omni's S3 backup destinatio
 
 ## Optional Unraid provisioning helper
 
-Only Unraid owners provisioning a separate Omni instance need the following host commands. Linux Compose users can skip to [verification](#verify-before-relying-on-the-deployment). The helper pulls `holblin/talos-companion:0.3.24` during apply. Check [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) first and use a helper from the matching published release.
+Only Unraid owners provisioning a separate Omni instance need the following host commands. Linux Compose users can skip to [verification](#verify-before-relying-on-the-deployment). The helper pulls `holblin/talos-companion:0.3.25` during apply. Check [Docker Hub](https://hub.docker.com/r/holblin/talos-companion/tags) first and use a helper from the matching published release.
 
 ### Choose an access profile
 

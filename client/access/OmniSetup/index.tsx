@@ -83,6 +83,8 @@ type Checks = {
   omni_to_s3_verified: boolean;
 };
 type Plan = {
+  address_conflict: boolean;
+  migrate_address: boolean;
   previous_address: string | null;
   previous_provider: string | null;
   revision: string;
@@ -329,6 +331,44 @@ export default function SetupFlow({
   }
 
   const address = omniAddress ?? connection.data?.backend_origin ?? "";
+  const [lookup, setLookup] = useState<"idle" | "pending" | "unavailable">(
+    "idle",
+  );
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const candidate = address.trim();
+    if (
+      step !== 4 ||
+      busy ||
+      certificate.trim() ||
+      preview ||
+      !candidate ||
+      candidate.endsWith(":") ||
+      /^http:\/\//i.test(candidate)
+    )
+      return;
+    let current = true;
+    const timer = window.setTimeout(() => {
+      setLookup("pending");
+      void api<CertificatePreview>("/api/omni/certificate", {
+        address: candidate,
+      }).then(
+        (result) => {
+          if (!current) return;
+          setOmniAddress(candidate);
+          setPreview(result);
+          setLookup("idle");
+        },
+        () => {
+          if (current) setLookup("unavailable");
+        },
+      );
+    }, 600);
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, [step, busy, address, certificate, preview, retry]);
   const allReady =
     checks?.checks.length === 3 && checks.checks.every((result) => result.ok);
   const provider =
@@ -602,6 +642,7 @@ export default function SetupFlow({
             value={address}
             onChange={(value) => {
               setOmniAddress(value);
+              setLookup("idle");
               changeCertificate("");
             }}
             placeholder="omni.example.com"
@@ -609,28 +650,24 @@ export default function SetupFlow({
             description="A hostname is enough. You can also paste a complete web address."
             styles={style({ width: "full", marginY: 12 })}
           />
-          <p className={documentClass("p")}>
-            For private HTTPS, fetch the certificate chain from Omni or select
-            the public root certificate from its host. Leave this blank for
-            publicly trusted HTTPS.
+          <p className={documentClass("p")} role="status">
+            {lookup === "pending" && !certificate
+              ? "Checking for a private certificate…"
+              : lookup === "unavailable" && !certificate
+                ? "No private certificate retrieved. Continue for publicly trusted HTTPS, or supply a public PEM below."
+                : "Companion looks for a private certificate automatically. You can also supply a public PEM."}
           </p>
-          <Button
-            variant="secondary"
-            isDisabled={busy || !address.trim()}
-            onPress={() =>
-              void work(async () => {
-                setPreview(null);
-                const result = await api<CertificatePreview>(
-                  "/api/omni/certificate",
-                  { address: address.trim() },
-                );
-                setOmniAddress(address);
-                setPreview(result);
-              })
-            }
-          >
-            Fetch certificate from Omni
-          </Button>
+          {lookup === "unavailable" && !certificate && (
+            <Button
+              variant="secondary"
+              isDisabled={busy}
+              onPress={() => {
+                setRetry((n) => n + 1);
+              }}
+            >
+              Retry certificate lookup
+            </Button>
+          )}
           {preview && (
             <div className={classes("recovery-box")}>
               <p className={documentClass("p")}>
@@ -643,26 +680,6 @@ export default function SetupFlow({
               <code className={style({ overflowWrap: "anywhere" })}>
                 {preview.fingerprint.match(/.{2}/g)?.join(":")}
               </code>
-              <ButtonGroup slot={null}>
-                <Button
-                  variant="secondary"
-                  isDisabled={busy}
-                  onPress={() => {
-                    changeCertificate(preview.certificate);
-                  }}
-                >
-                  Fingerprints match, use certificate
-                </Button>
-                <Button
-                  variant="secondary"
-                  isDisabled={busy}
-                  onPress={() => {
-                    setPreview(null);
-                  }}
-                >
-                  Discard
-                </Button>
-              </ButtonGroup>
             </div>
           )}
           <FilePicker
@@ -712,24 +729,24 @@ export default function SetupFlow({
               isDisabled={
                 busy ||
                 !address.trim() ||
-                !!preview ||
+                (lookup === "pending" && !certificate.trim()) ||
                 (!!certificate.trim() && !publicPem(certificate))
               }
               onPress={() => {
                 void work(async () => {
                   const result = await api<{ origin: string }>(
                     "/api/omni/location",
-                    { address: address.trim(), certificate },
+                    {
+                      address: address.trim(),
+                      certificate: preview?.certificate ?? certificate,
+                    },
                   );
                   setOmniAddress(result.origin);
                   setPlan(null);
                   setAccepted(false);
                   const endpoints = {
                     ...settings,
-                    omni_url:
-                      settings.profile === "lan"
-                        ? result.origin
-                        : settings.omni_url,
+                    omni_url: result.origin,
                   };
                   setSettings(endpoints);
                   setStep(5);
@@ -737,7 +754,11 @@ export default function SetupFlow({
                 });
               }}
             >
-              {busy ? "Finding Omni…" : "Continue"}
+              {busy
+                ? "Finding Omni…"
+                : preview
+                  ? "Use certificate and continue"
+                  : "Continue"}
             </Button>
           </ButtonGroup>
         </>
@@ -1031,9 +1052,9 @@ export default function SetupFlow({
               <div>
                 <h4>Manual addresses</h4>
                 <p className={documentClass("p")}>
-                  Set the advertised Omni address for your proxy or deployment.
-                  The backup receiver always uses the selected Companion
-                  address.
+                  Check the address Omni already advertises. Changing it in YAML
+                  requires a separate migration preview. The backup receiver
+                  always uses the selected Companion address.
                 </p>
                 {settings.profile === "lan" && status?.mounted && (
                   <p className={documentClass("p")}>
@@ -1181,7 +1202,62 @@ export default function SetupFlow({
               Review changes
             </Button>
           )}
-          {plan && (
+          {plan?.address_conflict && (
+            <div className={classes("recovery-box")}>
+              <h3 className={documentClass("h3")}>Omni addresses differ</h3>
+              <p>
+                Your file advertises {plan.previous_address}. You checked{" "}
+                {settings.omni_url}. Keep the current address unless you have
+                prepared a new URL and certificate.
+              </p>
+              <ButtonGroup slot={null}>
+                <Button
+                  variant="accent"
+                  isDisabled={busy}
+                  onPress={() => {
+                    if (!plan.previous_address) return;
+                    const endpoints = {
+                      ...settings,
+                      omni_url: plan.previous_address,
+                    };
+                    setSettings(endpoints);
+                    setAccepted(false);
+                    setPlan(null);
+                    void work(async () => {
+                      await verify(endpoints);
+                      setPlan(
+                        await api<Plan>("/api/omni/plan", {
+                          integration: endpoints,
+                          primary_config: source,
+                        }),
+                      );
+                    });
+                  }}
+                >
+                  {"Keep and check " + (plan.previous_address ?? "")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  isDisabled={busy || !allReady}
+                  onPress={() => {
+                    setAccepted(false);
+                    void work(async () => {
+                      setPlan(
+                        await api<Plan>("/api/omni/plan", {
+                          integration: settings,
+                          primary_config: source,
+                          migrate_address: true,
+                        }),
+                      );
+                    });
+                  }}
+                >
+                  {"Preview migration to " + settings.omni_url}
+                </Button>
+              </ButtonGroup>
+            </div>
+          )}
+          {plan && !plan.address_conflict && (
             <div className={classes("recovery-box")}>
               <h3 className={documentClass("h3")}>
                 {source.trim()
@@ -1189,16 +1265,31 @@ export default function SetupFlow({
                   : "Proposed overlay settings"}
               </h3>
               <ul>
-                <li>
-                  Use {settings.companion_url} for OIDC sign-in
-                  {plan.previous_provider &&
-                  plan.previous_provider !== settings.companion_url
-                    ? " in place of " + plan.previous_provider
-                    : ""}
-                  . Update client credentials and scopes. Disable Auth0, SAML
-                  and WebAuthn.
-                </li>
-                {source.trim() && (
+                {plan.changes.some((path) => path.startsWith("auth.")) && (
+                  <li>
+                    Use {settings.companion_url} for OIDC sign-in
+                    {plan.previous_provider &&
+                    plan.previous_provider !== settings.companion_url
+                      ? " in place of " + plan.previous_provider
+                      : ""}
+                    .
+                    {plan.changes.some(
+                      (path) =>
+                        path === "auth.oidc.clientID" ||
+                        path === "auth.oidc.clientSecret",
+                    ) && " Update client credentials."}
+                    {plan.changes.includes("auth.oidc.scopes") &&
+                      " Update scopes."}
+                    {Object.entries({
+                      "auth.auth0.enabled": "Auth0",
+                      "auth.saml.enabled": "SAML",
+                      "auth.webauthn.enabled": "WebAuthn",
+                    })
+                      .filter(([path]) => plan.changes.includes(path))
+                      .map(([, name]) => " Disable " + name + ".")}
+                  </li>
+                )}
+                {plan.migrate_address && (
                   <li>
                     Advertise {settings.omni_url}
                     {plan.previous_address &&
@@ -1210,9 +1301,12 @@ export default function SetupFlow({
                   </li>
                 )}
                 <li>
-                  Enable S3 backups and stop writing local snapshots. Existing
-                  files stay in place. Configure bucket <code>omni</code> at{" "}
-                  {settings.companion_url} after restart.
+                  {plan.changes.includes("etcdBackup.s3Enabled") &&
+                    "Enable S3 backups. "}
+                  {plan.changes.includes("etcdBackup.localPath") &&
+                    "Stop writing local snapshots. Existing files stay in place. "}
+                  Configure bucket <code>omni</code> at {settings.companion_url}{" "}
+                  after restart.
                 </li>
               </ul>
               <Disclosure>
@@ -1281,6 +1375,7 @@ export default function SetupFlow({
                           integration: settings,
                           primary_config: source,
                           revision: plan.revision,
+                          migrate_address: plan.migrate_address,
                         });
                         setAccepted(false);
                         setNotice(
@@ -1361,6 +1456,7 @@ export default function SetupFlow({
                       isDisabled={
                         busy ||
                         !accepted ||
+                        plan.migrate_address ||
                         !plan.mounted ||
                         !checks?.checks.every((result) => result.ok)
                       }

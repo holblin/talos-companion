@@ -4,12 +4,12 @@
 
 ## Contract
 
-Run three concurrent checks from Companion. Bind challenge proofs to service and installation with the S3 secret. Use profile-specific trust roots or the Tailscale proxy. Report individual outcomes and leave omni_to_s3_verified false even on success.
+Run three concurrent checks from Companion. Bind challenge proofs to service and installation with the S3 secret. Use the selected profile for Companion and S3. Select Omni transport independently from its own hostname so a LAN IP stays direct even with Tailscale Companion access. Report individual outcomes and leave omni_to_s3_verified false even on success.
 
 ```mermaid
 flowchart TD
     n0["Integration"] --> Origin[Companion origin] --> n1["Companion proof"]
-    n0 --> n2["Omni HTTP response"]
+    n0 --> Omni[Omni hostname selects direct or tailnet transport] --> n2["Omni HTTP response"]
     Origin --> n3["S3 proof and signed bucket check"]
     n1 --> n4["Results"]
     n2 --> n4

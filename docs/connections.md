@@ -143,7 +143,7 @@ Companion advertises one canonical OIDC issuer even when it has multiple HTTPS
 addresses. Browser access through another configured method does not change it.
 Network checks do not claim that a remote Omni server has applied its configuration.
 Companion has no host Docker socket or remote Omni administration credentials.
-Advanced settings allow changing the advertised Omni address. Choose the Companion
+The verified Omni address is independent of the access provider. Existing YAML retains its advertised address unless the owner explicitly previews and approves a migration. Choose the Companion
 issuer in the access catalogue. Its scheme, hostname and port also identify the S3 receiver.
 Older settings with a separate receiver hostname or port are normalized on read.
 If Omni already uses an older S3 resource, download and apply the updated resource
