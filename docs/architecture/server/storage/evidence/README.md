@@ -52,3 +52,5 @@ Readback streams a multipart file under the destination key. Compare its length 
 ## Acceptance scenario
 
 Run the [two-cluster restart exercise](../../../../../delivery/verification/http/evidence.mjs) and [Omni registration checks](../../../../../delivery/verification/http/omni-bootstrap.mjs). A scheduled transfer failure must survive restart. Recovering the destination clears its warning while preserving old snapshot dates. A bucket probe, rejected upload or prior review cannot establish receipt for the current review.
+
+The review records the saved HTTPS Omni API origin for existing installations, falling back to the public callback origin. It binds the [S3 update](../../integration/omni_backup/README.md) to this target. On success record the acceptance time and clear previous review uploads so only a subsequent snapshot can satisfy the receipt check. Older reviews without an API origin require a fresh export for automatic setup.

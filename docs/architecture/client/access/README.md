@@ -26,4 +26,4 @@ flowchart TD
 - [Verification retry policy](verifyCompanion/README.md) — Retry failed checks at up to five-second intervals until the ten-minute deadline.
 - [New Omni configuration](OmniBootstrap/README.md) — Use server-provided bootstrap state and keep pending edits distinct from generated configuration.
 - [YAML download transport](omniDownloads/README.md) — Send the request marker and serialize optional JSON.
-- [Review and confirm live changes](OmniApply/README.md)
+- [Backup authorization](OmniBackup/README.md)

@@ -4,7 +4,7 @@
 
 ## Contract
 
-Validate profiles and origins. Build bootstrap YAML from saved credentials and validated paths. For managed repair, recompute the plan after checking all three endpoints. Require the active origin and matching revision. Save the previous overlay in the vault and attempt to restore it on state persistence failure. Keep the primary YAML outside managed edits.
+Validate profiles and origins. Build bootstrap YAML from saved credentials and validated paths. For managed repair, recompute the plan after checking all three endpoints. Require the active origin and matching revision. Save the previous overlay in the vault and attempt to restore it on state persistence failure. Never write to the live primary file. On reviewed export, merge the identity and S3 settings, set only the advertised API address under services and remove the local backup path. Preserve unrelated values.
 
 ```mermaid
 flowchart TD
@@ -12,6 +12,7 @@ flowchart TD
     n4["Existing YAML"] --> n5["Scoped plan"] --> n6["Live checks"] --> n7["Revision check"] --> n8["Save previous overlay"] --> n9["Apply overlay"]
     n9 --> n10["Persist callback"]
     Origin[Selected Companion origin] --> OIDC[OIDC provider URL]
+    n5 --> Recheck[Recheck issuer and revision] --> Export[Full YAML with advertised URL and no localPath] --> n10
     Origin --> Receiver[Exported S3 endpoint]
     Receiver --> Bucket[Bucket omni]
 ```

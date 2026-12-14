@@ -32,6 +32,9 @@ export type Review = {
   id: string;
   mode: "new" | "existing";
   origin: string;
+  issuer: string;
+  api_origin?: string;
+  backup_applied?: number | null;
   generated_at: number;
   checked_at: number | null;
   reachable: boolean | null;

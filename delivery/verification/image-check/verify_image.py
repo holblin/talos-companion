@@ -10,7 +10,7 @@ providers = {
     "minimal": set(),
 }
 variant = sys.argv[2] if len(sys.argv) > 2 else "both"
-runtime_files = providers[variant] | {"etc/ssl/certs/ca-certificates.crt", "etc/passwd", "etc/group"}
+runtime_files = providers[variant] | {"usr/local/bin/omnictl", "etc/ssl/certs/ca-certificates.crt", "etc/passwd", "etc/group"}
 
 with tarfile.open(sys.argv[1]) as image:
     manifest = json.load(image.extractfile("manifest.json"))

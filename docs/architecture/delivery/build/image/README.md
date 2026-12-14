@@ -4,13 +4,14 @@
 
 ## Contract
 
-Build the Linux musl binary and static web assets. Choose both connectors, cloudflare, tailscale or minimal. Support local builds and registry-only Compose with a versioned default and an explicit image override. Run with a numeric identity, read-only root and persistent writable data.
+Build the Linux musl binary and static web assets. Choose both connectors, cloudflare, tailscale or minimal. Support local builds and registry-only Compose with a versioned default and an explicit image override. Include the checksum-pinned official omnictl binary in every variant for the owner-approved backup update. Run with a numeric identity, read-only root and persistent writable data.
 
 ```mermaid
 flowchart TD
     n0["Rust build"] --> n1["Application layer"]
     n2["Web build"] --> n1
     n3["Connector selection"] --> n4["Connector layer"] --> n5["Scratch image"]
+    CLI[Checksum-pinned omnictl] --> n4
     n1 --> n5 --> n6["Writable data mount"]
     n6 --> n7["Linux Compose"] --> n9["Shared first-run checklist"]
     n6 --> n8["Unraid template"] --> n9

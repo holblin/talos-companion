@@ -6,6 +6,8 @@ FROM cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e9
 # Keep this independent of application builds. Normalize metadata so unchanged
 # pinned connectors produce the same layer even on a fresh CI runner.
 FROM debian:trixie-slim AS connector-files
+# Official Omni API client. Run only for an owner-confirmed S3 resource update.
+ADD --checksum=sha256:c4ec2fd1306a0593cbd074246d655b40470b91e82ba440c75b44725789c82f40 --chmod=0755 https://github.com/siderolabs/omni/releases/download/v1.14.2/omnictl-linux-amd64 /common/usr/local/bin/omnictl
 COPY --from=cloudflare /etc/ssl/certs/ca-certificates.crt /common/etc/ssl/certs/ca-certificates.crt
 COPY --from=cloudflare /usr/local/bin/cloudflared /cloudflare/usr/local/bin/cloudflared
 COPY --from=tailscale /usr/local/bin/tailscaled /tailscale/usr/local/bin/tailscaled

@@ -47,6 +47,10 @@ struct Review {
     issuer: String,
     callback: String,
     origin: String,
+    #[serde(default)]
+    api_origin: String,
+    #[serde(default)]
+    backup_applied: Option<u64>,
     profile: Profile,
     generated_at: u64,
     checked_at: Option<u64>,
@@ -151,6 +155,15 @@ pub fn configured(app: &App, store: &Store, mode: &str, profile: Profile) {
             mode: mode.into(),
             issuer: app.issuer(),
             callback: hex::encode(Sha256::digest(&store.redirect_uri)),
+            api_origin: if mode == "existing" {
+                crate::integration::omni::origin(
+                    &crate::access::connections::settings().omni_origin,
+                )
+                .unwrap_or_else(|_| origin.clone())
+            } else {
+                origin.clone()
+            },
+            backup_applied: None,
             origin,
             profile,
             generated_at: now(),
@@ -168,6 +181,23 @@ pub fn configured(app: &App, store: &Store, mode: &str, profile: Profile) {
     {
         tracing::warn!("Could not record Omni configuration evidence");
     }
+}
+
+pub(crate) fn backup_target(app: &App, store: &Store, id: &str) -> Result<String> {
+    let review=load(&app.data)?.review.filter(|r|r.id==id && r.current(app,store) && r.reachable==Some(true) && r.login.is_some() && !r.api_origin.is_empty())
+        .ok_or_else(||bad("Review the configuration, check reachability and confirm a fresh Omni sign-in first."))?;
+    crate::integration::omni::origin(&review.api_origin)
+}
+
+pub(crate) fn backup_applied(app: &App, id: &str) -> Result<()> {
+    edit(&app.data, |data| {
+        let r = data.review.as_mut().filter(|r| r.id == id).ok_or_else(|| {
+            bad("Omni accepted the update but the review changed. Check your backup settings.")
+        })?;
+        r.backup_applied = Some(now());
+        r.uploads.clear();
+        Ok(())
+    })
 }
 
 pub fn clear_review(root: &Path) {
@@ -335,7 +365,7 @@ pub async fn update(
         }
         Ok(())
     })?;
-    Ok(Json(json!({"ok":true})))
+    Ok(Json(json!({"ok":true,"reachable":probe})))
 }
 
 // Compare encrypted bytes without staging a second archive or trusting its filename.

@@ -32,6 +32,8 @@ const report: Report = {
     },
     review: {
       id: "rev",
+      issuer: "https://companion.test",
+      api_origin: "https://lan.test:8443",
       origin: "https://omni.invalid",
       mode: "existing",
       generated_at: 500,
@@ -107,4 +109,38 @@ it("keeps the expected cluster pending after a successful probe and an unrelated
     ).toBe(true);
   });
   expect(screen.getByText(/Waiting for a signed snapshot/)).toBeTruthy();
+});
+
+it("requires explicit consent and a masked key for the reviewed API target", async () => {
+  const data = structuredClone(report);
+  if (!data.evidence.review) throw new Error("Missing review");
+  data.evidence.review.login = 700;
+  const user = userEvent.setup();
+  const fetchMock = mount(<OmniMilestones />, data);
+  const input = await screen.findByLabelText(
+    "Temporary Omni service account key",
+  );
+  expect(input.getAttribute("type")).toBe("password");
+  const button = screen.getByRole("button", { name: "Apply backup settings" });
+  await user.type(input, "fake-key");
+  expect(button.hasAttribute("disabled")).toBe(true);
+  await user.click(
+    screen.getByRole("checkbox", { name: /I verified the Omni API/ }),
+  );
+  await user.click(button);
+  await screen.findByText(/Omni accepted the S3 settings/);
+  const calls = fetchMock.mock.calls.filter(
+    ([path]) => path === "/api/omni/backup",
+  );
+  expect(calls).toHaveLength(1);
+  const body = calls[0]?.[1]?.body;
+  if (typeof body !== "string") throw new Error("Expected JSON");
+  expect(JSON.parse(body)).toEqual({
+    id: "rev",
+    target: "https://lan.test:8443",
+    issuer: "https://companion.test",
+    confirmed: true,
+    key: "fake-key",
+  });
+  expect(screen.queryByDisplayValue("fake-key")).toBeNull();
 });

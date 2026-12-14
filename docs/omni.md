@@ -1,6 +1,13 @@
 # Connect Talos Omni
 
-On a compatible Unraid host, use [guided Apply](unraid.md#guided-apply-for-an-existing-omni) to review the live configuration and authorize a restart and S3 update. Without a source file the manual plan only lists proposed settings.
+## Guided update of an existing installation
+
+1. Open **Omni configuration → Connect an existing Omni instance**. Verify the access method and Omni HTTPS address. Use the local TLS address for the API when the public proxy does not support gRPC. Keep the public advertised address for browser login.
+2. Upload the current primary YAML. On Unraid the usual path is `/mnt/user/appdata/omni/omni.yaml`. Confirm the administrator email, save the previous callback and S3 configuration, and keep the original YAML private. A preview without an import only proposes an overlay.
+3. Review sign-in, API URL and backup settings. **Download reviewed omni.yaml** registers the callback immediately. The replacement updates the OIDC settings and `services.api.advertisedURL`, enables S3 and removes `etcdBackup.localPath`. It preserves storage, account UUID, initial users and other service addresses. Review comments and formatting changes and any overrides.
+4. Stop only Omni. Rename the original to a unique backup name and install the new file in its place with private permissions readable by Omni. Start Omni. Under **Omni recovery checks**, select **Check Omni reachability**. The check retries up to twelve times. Test login in a private window and confirm it. If login fails, restore the old file and callback and restart Omni.
+5. Confirm the displayed API and receiver origins. Create a temporary Admin service account in Omni or run `omnictl serviceaccount create companion-backup -r Admin -t 1h` from an authenticated workstation. Paste only the key value in the masked field. **Apply backup settings** updates the S3 resource through the official bundled client. Remove the account afterward. If the result is uncertain inspect Omni before retrying. The manual resource download remains available under advanced options.
+6. Enable backups for the cluster and trigger a fresh snapshot. Track the cluster UUID and refresh the receipt. Rolling back YAML cannot revert a separate S3 update. Restore the saved S3 resource separately if required.
 
 ## Connect an existing Omni with self-signed HTTPS
 

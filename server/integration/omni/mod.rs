@@ -69,7 +69,7 @@ pub struct Request {
     pub primary_config: String,
     pub revision: Option<String>,
 }
-pub(super) fn origin(value: &str) -> Result<String> {
+pub(crate) fn origin(value: &str) -> Result<String> {
     let u = url::Url::parse(value).map_err(|_| bad("Enter a complete HTTPS origin"))?;
     if u.scheme() != "https"
         || u.host_str().is_none()
@@ -85,7 +85,7 @@ pub(super) fn origin(value: &str) -> Result<String> {
     }
     Ok(u.as_str().trim_end_matches('/').to_string())
 }
-pub(super) fn validate(i: &Integration) -> Result<()> {
+fn validate(i: &Integration) -> Result<()> {
     origin(&i.companion_url)?;
     origin(&i.omni_url)?;
     if i.profile == Profile::Tailscale
@@ -98,7 +98,7 @@ pub(super) fn validate(i: &Integration) -> Result<()> {
     }
     Ok(())
 }
-pub(super) fn parse(text: &str) -> Result<Value> {
+fn parse(text: &str) -> Result<Value> {
     if text.len() > LIMIT {
         return Err(bad("Omni configuration exceeds 256 KiB"));
     }
@@ -113,7 +113,7 @@ pub(super) fn parse(text: &str) -> Result<Value> {
     }
     Ok(value)
 }
-pub(super) fn merge(target: &mut Value, overlay: &Value) {
+fn merge(target: &mut Value, overlay: &Value) {
     if let (Some(a), Some(b)) = (target.as_object_mut(), overlay.as_object()) {
         for (k, v) in b {
             merge(a.entry(k).or_insert(Value::Null), v);
@@ -123,12 +123,9 @@ pub(super) fn merge(target: &mut Value, overlay: &Value) {
     }
 }
 fn overlay(store: &Store, i: &Integration) -> Value {
-    auth_overlay(&i.companion_url, &store.client_id, &store.client_secret)
+    json!({"auth":{"auth0":{"enabled":false},"saml":{"enabled":false},"webauthn":{"enabled":false},"oidc":{"enabled":true,"providerURL":i.companion_url.trim_end_matches('/'),"clientID":store.client_id,"clientSecret":store.client_secret,"scopes":["openid","email","profile"]}},"etcdBackup":{"s3Enabled":true,"localPath":null}})
 }
-pub(super) fn auth_overlay(issuer: &str, client: &str, secret: &str) -> Value {
-    json!({"auth":{"auth0":{"enabled":false},"saml":{"enabled":false},"webauthn":{"enabled":false},"oidc":{"enabled":true,"providerURL":issuer.trim_end_matches('/'),"clientID":client,"clientSecret":secret,"scopes":["openid","email","profile"]}},"etcdBackup":{"s3Enabled":true,"localPath":null}})
-}
-pub(super) fn differences(source: &Value, expected: &Value, prefix: &str, out: &mut Vec<String>) {
+fn differences(source: &Value, expected: &Value, prefix: &str, out: &mut Vec<String>) {
     if let Some(map) = expected.as_object() {
         for (k, v) in map {
             let path = if prefix.is_empty() {
@@ -142,7 +139,7 @@ pub(super) fn differences(source: &Value, expected: &Value, prefix: &str, out: &
         out.push(prefix.into());
     }
 }
-pub(super) fn read_optional(path: &Path) -> Result<Vec<u8>> {
+fn read_optional(path: &Path) -> Result<Vec<u8>> {
     match std::fs::symlink_metadata(path) {
         Ok(m) if !m.file_type().is_file() || m.len() > LIMIT as u64 => Err(bad(
             "Managed config must be a regular file smaller than 256 KiB",
@@ -154,8 +151,8 @@ pub(super) fn read_optional(path: &Path) -> Result<Vec<u8>> {
         Err(e) => Err(anyhow::Error::from(e).into()),
     }
 }
-pub(super) fn s3_resource(issuer: &str, access: &str, secret: &str) -> Value {
-    json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":issuer,"accesskeyid":access,"secretaccesskey":secret,"sessiontoken":""}})
+pub(super) fn backup_resource(store: &Store, issuer: &str) -> Value {
+    json!({"metadata":{"namespace":"default","type":"EtcdBackupS3Configs.omni.sidero.dev","id":"etcd-backup-s3-conf"},"spec":{"bucket":"omni","region":"us-east-1","endpoint":issuer,"accesskeyid":store.s3_access_key,"secretaccesskey":store.s3_secret_key,"sessiontoken":""}})
 }
 fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     validate(&req.integration)?;
@@ -167,6 +164,7 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     };
     let source_text = std::str::from_utf8(&primary).map_err(|_| bad("Config must be UTF-8"))?;
     let mut effective = parse(source_text)?;
+    let primary_source = effective.clone();
     if !file.is_empty() {
         merge(
             &mut effective,
@@ -175,22 +173,34 @@ fn plan(store: &Store, req: &Request, directory: &Path) -> Result<Value> {
     }
     let desired = overlay(store, &req.integration);
     let mut changes = vec![];
-    differences(&effective, &desired, "", &mut changes);
+    let mut full = desired.clone();
+    full["services"] = json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
+    let supplied = !req.primary_config.trim().is_empty();
+    if supplied {
+        differences(&primary_source, &full, "", &mut changes);
+        if primary_source["etcdBackup"]
+            .get("localPath")
+            .is_some_and(Value::is_null)
+        {
+            changes.push("etcdBackup.localPath".into());
+        }
+    } else {
+        differences(&effective, &desired, "", &mut changes);
+    }
+    let public_origin = |field: &Value| field.as_str().and_then(|s| origin(s).ok());
+    let previous_provider = public_origin(&primary_source["auth"]["oidc"]["providerURL"]);
+    let previous_address = public_origin(&primary_source["services"]["api"]["advertisedURL"]);
     let mut hash = Sha256::new();
     hash.update(serde_json::to_vec(store).map_err(anyhow::Error::from)?);
     hash.update(&file);
     hash.update(&primary);
     hash.update(serde_json::to_vec(&req.integration).map_err(anyhow::Error::from)?);
-    let s3 = s3_resource(
-        &origin(&req.integration.companion_url)?,
-        &store.s3_access_key,
-        &store.s3_secret_key,
-    );
+    let s3 = backup_resource(store, &origin(&req.integration.companion_url)?);
     Ok(
-        json!({"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{}/oidc/consume",origin(&req.integration.omni_url)?),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
+        json!({"previous_provider":previous_provider,"previous_address":previous_address,"revision":hex::encode(hash.finalize()),"changes":changes,"overlay":serde_yaml_ng::to_string(&desired).map_err(anyhow::Error::from)?,"s3_resource":serde_yaml_ng::to_string(&s3).map_err(anyhow::Error::from)?,"mounted":directory.is_dir(),"source_checked":!primary.is_empty(),"callback":format!("{}/oidc/consume",origin(&req.integration.omni_url)?),"note":"Static configuration check only. CLI flags and later config files may override this overlay. Restart Omni and apply the S3 resource with authenticated omnictl, then verify sign-in and a real backup."}),
     )
 }
-pub(super) fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().ok_or_else(|| bad("Invalid managed path"))?;
     let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(anyhow::Error::from)?;
     tmp.write_all(bytes).map_err(anyhow::Error::from)?;
@@ -236,7 +246,7 @@ pub async fn status(State(app): State<App>, headers: HeaderMap) -> Result<Json<V
     let store = app.store.read().await;
     let s = store.as_ref().ok_or_else(denied)?;
     Ok(Json(
-        json!({"integration":s.integration,"active_issuer":app.issuer(),"host_available":app.data.join("omni-apply.sock").exists(),"mounted":Path::new(MANAGED).is_dir(),"restart_pending":!s.integration.companion_url.is_empty() && s.integration.companion_url!=app.issuer(),"defaults":defaults(&app,s)}),
+        json!({"integration":s.integration,"active_issuer":app.issuer(),"mounted":Path::new(MANAGED).is_dir(),"restart_pending":!s.integration.companion_url.is_empty() && s.integration.companion_url!=app.issuer(),"defaults":defaults(&app,s)}),
     ))
 }
 pub async fn preview(
@@ -681,7 +691,13 @@ pub async fn download_existing(
         ));
     }
     let mut value = parse(&req.primary_config)?;
-    merge(&mut value, &overlay(&store, &req.integration));
+    let mut replacement = overlay(&store, &req.integration);
+    replacement["services"] = json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
+    merge(&mut value, &replacement);
+    value["etcdBackup"]
+        .as_object_mut()
+        .ok_or_else(|| bad("Invalid backup configuration"))?
+        .remove("localPath");
     let yaml = serde_yaml_ng::to_string(&value).map_err(anyhow::Error::from)?;
     store.redirect_uri = planned["callback"]
         .as_str()

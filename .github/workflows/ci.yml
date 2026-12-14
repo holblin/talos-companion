@@ -67,6 +67,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz && break || sleep 1; done
           curl -fsS http://localhost:8080/ | grep 'Talos Companion'
           docker exec companion /talos-companion --healthcheck
+          docker exec companion /usr/local/bin/omnictl apply --help >/dev/null
           docker rm -f companion
       - name: Verify automatic private startup secrets
         run: |

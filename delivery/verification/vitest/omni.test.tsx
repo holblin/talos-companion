@@ -1,4 +1,3 @@
-import OmniApply from "../../../client/access/OmniApply";
 import { User } from "@react-aria/test-utils";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -78,16 +77,7 @@ beforeEach(() => {
         posted.push({ path, body });
       let value: unknown = { ok: true },
         status = 200;
-      if (path === "/api/omni/host/preview") {
-        value = {
-          revision: "abc",
-          changes: ["auth.oidc.enabled"],
-          provider: "https://dex.test",
-          advertised: "https://lan.test",
-        };
-      } else if (path === "/api/omni/host/apply") {
-        value = { rollback: "saved.yaml" };
-      } else if (path === "/api/companion/access/health") {
+      if (path === "/api/companion/access/health") {
         value = {
           results: accesses.map((a) => ({
             integration: a.integration,
@@ -915,34 +905,4 @@ it("offers local preparation when no saved route can be checked", async () => {
   screen.getByText(/No Local HTTPS address saved/);
   screen.getByText(/Companion check of the active issuer · No result/);
   expect(posted).toEqual([]);
-});
-
-it("requires a live review, key and explicit switch before applying", async () => {
-  const user = userEvent.setup();
-  render(
-    <Provider>
-      <QueryClientProvider client={client}>
-        <OmniApply integration={cloud} />
-      </QueryClientProvider>
-    </Provider>,
-  );
-  await user.click(screen.getByText("Review live Omni configuration"));
-  const button = await screen.findByRole("button", {
-    name: "Apply and restart Omni",
-  });
-  expect(button.hasAttribute("disabled")).toBe(true);
-  const input = screen.getByLabelText("Temporary Omni service account key");
-  expect(input.getAttribute("type")).toBe("password");
-  await user.type(input, "test-key");
-  expect(button.hasAttribute("disabled")).toBe(true);
-  await user.click(screen.getByRole("checkbox"));
-  expect(posted.map((p) => p.path)).toEqual(["/api/omni/host/preview"]);
-  await user.click(button);
-  await screen.findByText(/saved.yaml/);
-  expect(posted[1]?.body).toMatchObject({
-    revision: "abc",
-    confirmed: true,
-    key: "test-key",
-  });
-  expect(screen.queryByDisplayValue("test-key")).toBeNull();
 });

@@ -123,11 +123,6 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     assert.equal((await review()).login,null);
     assert.deepEqual((await review()).uploads,{});
     assert.ok((await download()).includes(settings.client_secret));
-    const hostIntegration = {profile:"lan",companion_url:config.companion_url,omni_url:config.omni_url};
-    assert.equal((await request(port,"/api/omni/host/preview",{body:hostIntegration})).status,401);
-    const refused = await request(port,"/api/omni/host/apply",{cookie,body:{integration:hostIntegration,revision:"old",confirmed:false,key:"fake-key"}});
-    assert.equal(refused.status,400);
-    assert.match(await refused.text(),/Review and confirm/);
     const mismatchedApply = await request(port, "/api/omni/apply", { cookie, body: { integration: { profile: "lan", companion_url: "https://wrong.test", omni_url: config.omni_url, s3_endpoint: "https://wrong.test" } } });
     assert.equal(mismatchedApply.status, 400);
     assert.match(await mismatchedApply.text(), /Installation blocked/);
@@ -210,8 +205,10 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     assert.equal(checked.connected, false);
     assert.equal(checked.bootstrap.account_id, first.account_id);
     assert.ok(await download());
-    // Existing installation updates touch only OIDC/auth modes and S3 mode.
+    // Existing installation updates also align the advertised API URL with the callback.
     const original = {
+      services: {api: {advertisedURL:"https://old.test:8443", certFile:"/config/keep.crt"},machineAPI:{advertisedURL:"grpc://lan.test:8090"}},
+      etcdBackup: {localPath:"/old",keep:"backup-option"},
       account: { id: "keep-permanent-uuid", name: "Existing" },
       storage: {
         default: {
@@ -239,6 +236,9 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     });
     assert.equal(preview.status, 200, await preview.clone().text());
     const plan = await preview.json();
+    assert.equal(plan.previous_address,"https://old.test:8443");
+    assert.ok(plan.changes.includes("services.api.advertisedURL"));
+    assert.ok(plan.changes.includes("etcdBackup.localPath"));
     assert.ok(plan.s3_resource.includes("endpoint: " + config.companion_url));
     assert.ok(!plan.s3_resource.includes(integration.s3_endpoint));
     assert.equal(
@@ -266,6 +266,19 @@ test("offline Omni bootstrap preserves identity, authorizes downloads and review
     ])
       assert.ok(updated.includes(preserved), preserved);
     assert.ok(updated.includes(settings.client_secret));
+    assert.ok(updated.includes("advertisedURL: https://existing.invalid"));
+    assert.ok(!updated.includes("localPath"));
+    for(const preserved of ["/config/keep.crt","grpc://lan.test:8090","backup-option"]) assert.ok(updated.includes(preserved));
+    const current=await review();
+    const backup={id:current.id,target:current.api_origin,issuer:current.issuer,key:"fake-temporary-key",confirmed:true};
+    const postBackup=(body,c=cookie)=>request(port,"/api/omni/backup",{cookie:c,body});
+    assert.equal((await postBackup(backup,member)).status,401);
+    const currentMember=await login(port,"member@example.test","another secure password");
+    assert.equal((await postBackup(backup,currentMember)).status,403);
+    assert.equal((await postBackup({...backup,confirmed:false})).status,400);
+    assert.equal((await postBackup({...backup,id:"stale"})).status,400);
+    assert.equal((await postBackup(backup)).status,400);
+    assert.ok(!instance.logs().includes(backup.key));
     assert.match(reviewed.headers.get("cache-control"), /no-store.*private/);
     const after = await (
       await request(port, "/api/overview", { cookie })

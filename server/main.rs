@@ -17,7 +17,7 @@ mod identity {
 mod integration {
     pub(crate) mod endpoint_checks;
     pub(crate) mod omni;
-    pub(crate) mod omni_host;
+    pub(crate) mod omni_backup;
 }
 
 mod runtime {

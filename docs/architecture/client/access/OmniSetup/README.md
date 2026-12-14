@@ -13,6 +13,7 @@ flowchart TD
     n3 --> n4["Verify access"]
     n1 --> n4
     n4 --> Origin[Verified Companion address]
+    Origin --> Import[Import primary YAML] --> Review[Review sign-in, advertised URL and S3] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
     Origin --> Identity[Companion identity check]
     Origin --> S3[Backup receiver check]
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
@@ -20,9 +21,6 @@ flowchart TD
     Fetch --> Compare{Owner verified SHA-256?}
     Compare -->|Yes| Field[Public trust certificate]
     Compare -->|No| Discard[Discard preview]
-    Continue --> Verified{Host helper and verified network?}
-    Verified -->|Yes| Live[Review and confirm live switch]
-    Verified -->|No| Manual[Manual downloads]
     File[Select or paste public PEM] --> Field
     Field --> Continue[Verify location before saving]
 ```

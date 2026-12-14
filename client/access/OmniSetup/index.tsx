@@ -1,4 +1,3 @@
-import OmniApply from "../OmniApply";
 import { downloadOmni } from "../omniDownloads";
 import Panel from "../../components/Panel";
 import {
@@ -49,7 +48,6 @@ export type Integration = {
   s3_endpoint: string;
 };
 type Status = {
-  host_available?: boolean;
   integration: Integration;
   defaults: Integration;
   active_issuer: string;
@@ -84,6 +82,8 @@ type Checks = {
   omni_to_s3_verified: boolean;
 };
 type Plan = {
+  previous_address: string | null;
+  previous_provider: string | null;
   revision: string;
   changes: string[];
   overlay: string;
@@ -1053,55 +1053,6 @@ export default function SetupFlow({
                   />
                 ))}
               </div>
-              <Disclosure styles={style({ marginY: 24 })}>
-                <DisclosureTitle>
-                  Import / repair an existing instance
-                </DisclosureTitle>
-                <DisclosurePanel>
-                  <p className={documentClass("p")}>
-                    Upload its main YAML/JSON configuration. It is inspected in
-                    memory; private keys are not needed. The checker covers OIDC
-                    and S3 enablement only. Existing CLI flags or later config
-                    files can override these values.
-                  </p>
-                  <FilePicker
-                    label="Import Omni configuration (maximum 256 KiB)"
-                    file={importFile}
-                    acceptedFileTypes={[".yaml", ".yml", ".json"]}
-                    isDisabled={busy}
-                    onChange={(file) => {
-                      if (file)
-                        void work(async () => {
-                          if (file.size > 262144)
-                            throw new Error("Configuration exceeds 256 KiB");
-                          const text = await file.text();
-                          const discovered = await api<{
-                            omni_url: string | null;
-                          }>("/api/omni/discover", { primary_config: text });
-                          if (discovered.omni_url && settings.profile === "lan")
-                            change("omni_url", discovered.omni_url);
-                          setSource(text);
-                          setImportFile(file);
-                          setPlan(null);
-                          setAccepted(false);
-                          setNotice(
-                            "Configuration imported for inspection. It has not been applied.",
-                          );
-                        });
-                    }}
-                  />
-                  <TextArea
-                    label="Or paste configuration"
-                    value={source}
-                    onChange={(value) => {
-                      setSource(value);
-                      setPlan(null);
-                      setAccepted(false);
-                    }}
-                    styles={style({ width: "full", marginY: 16 })}
-                  />
-                </DisclosurePanel>
-              </Disclosure>
               {source.trim() && (
                 <Button
                   type="button"
@@ -1143,58 +1094,121 @@ export default function SetupFlow({
               )}
             </DisclosurePanel>
           </Disclosure>
-          <h3 className={documentClass("h3")}>Finish configuring Omni</h3>
-          {status?.host_available &&
-            allReady &&
-            settings.companion_url === status.active_issuer && (
-              <OmniApply
-                key={JSON.stringify(settings)}
-                integration={settings}
-              />
-            )}
-          <Disclosure
-            defaultExpanded={!status?.host_available}
-            styles={style({ marginY: 24 })}
-          >
-            <DisclosureTitle>Manual setup and downloads</DisclosureTitle>
+          <h3 className={documentClass("h3")}>
+            1. Import your current omni.yaml
+          </h3>
+          <p className={documentClass("p")}>
+            On Unraid, find <code>/mnt/user/appdata/omni/omni.yaml</code>{" "}
+            (inside the container, <code>/config/omni.yaml</code>). Keep the
+            original private. Upload a copy here while Omni is running.
+            Companion reads it in memory.
+          </p>
+          <FilePicker
+            label="Import Omni configuration (maximum 256 KiB)"
+            file={importFile}
+            acceptedFileTypes={[".yaml", ".yml", ".json"]}
+            isDisabled={busy}
+            onChange={(file) => {
+              if (!file) {
+                setSource("");
+                setImportFile(null);
+                setPlan(null);
+                setAccepted(false);
+              } else
+                void work(async () => {
+                  if (file.size > 262144)
+                    throw new Error("Configuration exceeds 256 KiB");
+                  const text = await file.text();
+                  setSource(text);
+                  setImportFile(file);
+                  setPlan(null);
+                  setAccepted(false);
+                  setNotice(
+                    "Configuration imported for inspection. It has not been applied.",
+                  );
+                });
+            }}
+          />
+          <Disclosure>
+            <DisclosureTitle>Paste YAML instead</DisclosureTitle>
             <DisclosurePanel>
-              <p className={documentClass("p")}>
-                Use these files if you manage Omni yourself. Restart Omni after
-                installing the overlay and apply the S3 resource.
-              </p>
-              <Button
-                isDisabled={busy}
-                onPress={() => {
-                  void work(async () => {
-                    setPlan(
-                      await api<Plan>("/api/omni/plan", {
-                        integration: settings,
-                        primary_config: source,
-                      }),
-                    );
-                    setAccepted(false);
-                  });
+              <TextArea
+                label="Or paste configuration"
+                value={source}
+                onChange={(value) => {
+                  setImportFile(null);
+                  setSource(value);
+                  setPlan(null);
+                  setAccepted(false);
                 }}
-                type="button"
-                variant="accent"
-              >
-                Check configuration & preview
-              </Button>
-              {plan && (
-                <div className={classes("recovery-box")}>
-                  <h3 className={documentClass("h3")}>
-                    {!plan.source_checked
-                      ? "Proposed Omni settings"
-                      : plan.changes.length
-                        ? `${String(plan.changes.length)} managed settings need adjustment`
-                        : "Managed settings match"}
-                  </h3>
-                  {!plan.source_checked && (
-                    <p className={documentClass("p")}>
-                      No primary configuration was supplied. This is a proposed
-                      configuration, not verification of a running instance.
-                    </p>
-                  )}
+                styles={style({ width: "full", marginY: 16 })}
+              />
+            </DisclosurePanel>
+          </Disclosure>
+          <h3 className={documentClass("h3")}>2. Review the replacement</h3>
+          {!source.trim() && (
+            <p>
+              Import your file for a complete replacement. Without it, you can
+              only preview a proposed overlay.
+            </p>
+          )}
+          <Button
+            isDisabled={busy}
+            onPress={() => {
+              void work(async () => {
+                setPlan(
+                  await api<Plan>("/api/omni/plan", {
+                    integration: settings,
+                    primary_config: source,
+                  }),
+                );
+                setAccepted(false);
+              });
+            }}
+            type="button"
+            variant="accent"
+          >
+            {source.trim() ? "Review changes" : "Preview overlay only"}
+          </Button>
+          {plan && (
+            <div className={classes("recovery-box")}>
+              <h3 className={documentClass("h3")}>
+                {source.trim()
+                  ? "Your updated omni.yaml"
+                  : "Proposed overlay settings"}
+              </h3>
+              <ul>
+                <li>
+                  Use {settings.companion_url} for OIDC sign-in
+                  {plan.previous_provider &&
+                  plan.previous_provider !== settings.companion_url
+                    ? " in place of " + plan.previous_provider
+                    : ""}
+                  . Update client credentials and scopes. Disable Auth0, SAML
+                  and WebAuthn.
+                </li>
+                {source.trim() && (
+                  <li>
+                    Advertise {settings.omni_url}
+                    {plan.previous_address &&
+                    plan.previous_address !== settings.omni_url
+                      ? " in place of " + plan.previous_address
+                      : ""}
+                    . Check clients using the old address. Machine and
+                    Kubernetes endpoints stay unchanged.
+                  </li>
+                )}
+                <li>
+                  Enable S3 backups and stop writing local snapshots. Existing
+                  files stay in place. Configure bucket <code>omni</code> at{" "}
+                  {settings.companion_url} after restart.
+                </li>
+              </ul>
+              <Disclosure>
+                <DisclosureTitle>
+                  YAML fields ({plan.changes.length})
+                </DisclosureTitle>
+                <DisclosurePanel>
                   <ul>
                     {plan.changes.map((path) => (
                       <li key={path}>
@@ -1202,17 +1216,84 @@ export default function SetupFlow({
                       </li>
                     ))}
                   </ul>
-                  <p className={documentClass("p")}>
-                    Callback:{" "}
-                    <code className={documentClass("code")}>
-                      {plan.callback}
-                    </code>
+                </DisclosurePanel>
+              </Disclosure>
+              <p className={documentClass("p")}>
+                Callback:{" "}
+                <code className={documentClass("code")}>{plan.callback}</code>
+              </p>
+              {source.trim() ? (
+                <>
+                  <h3 className={documentClass("h3")}>
+                    3. Download the replacement
+                  </h3>
+                  <p>
+                    Downloading registers the callback in Companion now. It
+                    leaves the running Omni unchanged. Check that your Companion
+                    email matches an Omni administrator and save the old
+                    callback for rollback.
                   </p>
-                  <p className={documentClass("p")}>{plan.note}</p>
-                  <p className={documentClass("p", classes("hint"))}>
-                    Downloads contain credentials. Store them privately. TLS,
-                    storage, account UUID, initial administrator roles and EULA
-                    acceptance are not rewritten by this repair.
+                </>
+              ) : (
+                <p className={documentClass("p")}>{plan.note}</p>
+              )}
+              <p className={documentClass("p", classes("hint"))}>
+                Downloads contain credentials. Store them privately. TLS,
+                storage, account UUID, initial administrator roles and EULA
+                acceptance are not rewritten by this repair.
+              </p>
+              <Checkbox
+                isSelected={accepted}
+                onChange={(value) => {
+                  setAccepted(value);
+                }}
+                styles={style({ width: "full", marginY: 12 })}
+              >
+                {" "}
+                I have a recovery copy and approve the callback, sign-in and
+                backup changes shown above.
+              </Checkbox>
+              <ButtonGroup slot={null}>
+                {source.trim() && (
+                  <Button
+                    variant="secondary"
+                    isDisabled={
+                      !accepted ||
+                      busy ||
+                      !allReady ||
+                      settings.companion_url !== status?.active_issuer
+                    }
+                    onPress={() => {
+                      void work(async () => {
+                        await downloadOmni("/api/omni/existing/config", {
+                          integration: settings,
+                          primary_config: source,
+                          revision: plan.revision,
+                        });
+                        setAccepted(false);
+                        setNotice(
+                          "Replacement downloaded. Continue with step 4 in Omni recovery checks below.",
+                        );
+                        await queryClient.invalidateQueries({
+                          queryKey: ["admin"],
+                        });
+                      });
+                    }}
+                  >
+                    Download reviewed omni.yaml
+                  </Button>
+                )}
+              </ButtonGroup>
+              <Disclosure styles={style({ marginY: 12 })}>
+                <DisclosureTitle>
+                  Advanced options and manual downloads
+                </DisclosureTitle>
+                <DisclosurePanel>
+                  <p>
+                    Only use the overlay with an installation configured to load
+                    it. For a manual S3 update after restart, run{" "}
+                    <code>omnictl apply -f companion-s3.yaml</code> in an
+                    authenticated terminal.
                   </p>
                   <Button
                     isDisabled={busy}
@@ -1234,39 +1315,8 @@ export default function SetupFlow({
                   >
                     Download S3 resource
                   </Button>
-                  <Checkbox
-                    isSelected={accepted}
-                    onChange={(value) => {
-                      setAccepted(value);
-                    }}
-                    styles={style({ width: "full", marginY: 12 })}
-                  >
-                    {" "}
-                    Switch Omni sign-in to this Companion, enable S3 backups,
-                    and register the shown callback. I have prepared HTTPS and a
-                    recovery copy.
-                  </Checkbox>
                   <ButtonGroup slot={null}>
-                    {source.trim() && (
-                      <Button
-                        variant="secondary"
-                        isDisabled={!accepted || busy}
-                        onPress={() => {
-                          void work(async () => {
-                            await downloadOmni("/api/omni/existing/config", {
-                              integration: settings,
-                              primary_config: source,
-                              revision: plan.revision,
-                            });
-                            await queryClient.invalidateQueries({
-                              queryKey: ["admin"],
-                            });
-                          });
-                        }}
-                      >
-                        Download reviewed omni.yaml
-                      </Button>
-                    )}
+                    {" "}
                     <Button
                       variant="accent"
                       isDisabled={
@@ -1323,16 +1373,11 @@ export default function SetupFlow({
                       Apply managed Omni configuration
                     </Button>
                   </ButtonGroup>
-                  {!plan.mounted && (
-                    <p className={documentClass("p", classes("hint"))}>
-                      Apply these files using Omni’s administration tools.
-                      Companion can only restart Omni through the Unraid helper.
-                    </p>
-                  )}
-                </div>
-              )}
-            </DisclosurePanel>
-          </Disclosure>
+                </DisclosurePanel>
+              </Disclosure>
+            </div>
+          )}
+
           <Disclosure styles={style({ marginY: 24 })}>
             <DisclosureTitle>Connection details</DisclosureTitle>
             <DisclosurePanel>{job?.message}</DisclosurePanel>

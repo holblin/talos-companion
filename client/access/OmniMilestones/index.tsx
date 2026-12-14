@@ -1,4 +1,5 @@
-import { useState } from "react";
+import OmniBackup from "../OmniBackup";
+import { useRef, useEffect, useState } from "react";
 import { Button } from "@react-spectrum/s2/Button";
 import { Checkbox } from "@react-spectrum/s2/Checkbox";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
@@ -19,6 +20,28 @@ function Steps({
 }) {
   const [cluster, setCluster] = useState(review.expected ?? "");
   const { work, busy, error } = useTask();
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const [waiting, setWaiting] = useState(false);
+  async function waitForOmni() {
+    const token = new AbortController();
+    controller.current = token;
+    setWaiting(true);
+    try {
+      for (let attempt = 0; attempt < 12 && !token.signal.aborted; attempt++) {
+        const result = await api<{ reachable: boolean }>(
+          "/api/recovery/evidence",
+          { action: "check", id: review.id },
+        );
+        token.signal.throwIfAborted();
+        await refresh();
+        if (result.reachable || attempt === 11) return;
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+      }
+    } finally {
+      setWaiting(false);
+    }
+  }
   const upload = review.expected ? review.uploads[review.expected] : undefined;
   const confirm = (
     step: "login" | "retrieved" | "rehearsal",
@@ -58,19 +81,46 @@ function Steps({
           : "Existing configuration reviewed and exported or applied"}{" "}
         {when(review.generated_at)} for {review.origin}.
       </p>
+      {review.mode === "existing" && (
+        <>
+          <h3 className={documentClass("h3")}>
+            4. Replace the file and restart Omni
+          </h3>
+          <ol>
+            <li>
+              In Unraid → Docker, stop only Omni. Keep Dex running for rollback.
+            </li>
+            <li>
+              In <code>/mnt/user/appdata/omni</code>, rename the original{" "}
+              <code>omni.yaml</code> to a unique backup name. Install the
+              reviewed file as <code>omni.yaml</code> with private permissions
+              readable by Omni.
+            </li>
+            <li>
+              Start Omni. Check reachability here, then sign in at{" "}
+              {review.origin} in a private window with your Companion account.
+            </li>
+          </ol>
+          <p>
+            If sign-in fails, stop Omni, restore the original file and previous
+            Companion callback, then start Omni again. This does not revert a
+            separate S3 update.
+          </p>
+        </>
+      )}
       <p className={documentClass("p")}>
         {review.mode === "new"
           ? "Prepare TLS and encryption keys, review the license and start Omni with the generated configuration."
-          : "Preserve your original database and keys. Install the reviewed changes and restart the existing instance."}
+          : "The check retries while Omni starts. Only a fresh login verifies the provider switch."}
       </p>
       <Button
         variant="secondary"
         isDisabled={busy}
         onPress={() => {
-          save({ action: "check" });
+          void work(waitForOmni);
         }}
       >
-        Check Omni reachability
+        {waiting ? "Waiting for Omni…" : "Check Omni reachability"}
       </Button>
       <p role="status" className={documentClass("p")}>
         Companion observed ·{" "}
@@ -82,11 +132,14 @@ function Steps({
         "login",
         "Owner confirmed · I signed in to Omni with my Companion account",
       )}
-      <h3 className={documentClass("h3")}>Verify an upload from Omni</h3>
+      {review.api_origin && <OmniBackup review={review} refresh={refresh} />}
+      <h3 className={documentClass("h3")}>
+        {review.mode === "existing" ? "6. " : ""}Verify an upload from Omni
+      </h3>
       <p className={documentClass("p")}>
-        Apply the S3 destination resource in Omni, enable backups for the
-        cluster and trigger a fresh snapshot. A bucket check alone cannot
-        complete this step.
+        After configuring the destination, enable backups for the cluster and
+        trigger a fresh snapshot. A bucket check alone cannot complete this
+        step.
       </p>
       <Field
         label="Expected cluster UUID"
@@ -121,6 +174,14 @@ function Steps({
         "rehearsal",
         "Owner confirmed · I restored an isolated copy and verified access",
       )}
+      <Button
+        variant="secondary"
+        onPress={() => {
+          void refresh();
+        }}
+      >
+        Refresh backup receipt
+      </Button>
       {error && <p role="alert">{error}</p>}
     </div>
   );

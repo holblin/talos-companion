@@ -23,4 +23,3 @@ flowchart LR
 - [Owner provisioning helper](provision/README.md) — Run separately as the Unraid owner.
 - [Continuous verification](ci/README.md) — Check secrets, template generation, shell syntax, web and Rust builds, tests and connector variants.
 - [Image release](release/README.md) — Serialize manual releases.
-- [Unraid helper launcher](omni-host/README.md)

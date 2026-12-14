@@ -11,6 +11,7 @@ flowchart TB
     New[Generate new YAML] --> Review[Start configuration review]
     Existing[Export reviewed YAML or apply overlay] --> Review
     Review --> Probe[Companion probes Omni]
+    Probe --> Login[Owner verifies sign-in] --> Backup[Authorize S3 update] --> Upload
     Review --> Upload[Observe successful signed snapshot]
     Upload --> Match{Expected cluster?}
     Match -->|Yes| Receipt[Show observed receipt time]

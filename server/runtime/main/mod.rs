@@ -1,7 +1,7 @@
 use crate::{
     access::{companion_setup, connection_agent, connections},
     identity::{auth, oidc, recovery},
-    integration::{endpoint_checks, omni, omni_host},
+    integration::{endpoint_checks, omni, omni_backup},
     runtime::model::*,
     storage::{backup, drive, evidence, network_backup, receiver, settings, vault},
 };
@@ -150,8 +150,7 @@ fn router(app: App) -> Router {
             post(connections::inspect_certificate),
         )
         .route("/api/omni/connection/finish", post(connections::finish))
-        .route("/api/omni/host/preview", post(omni_host::preview))
-        .route("/api/omni/host/apply", post(omni_host::apply))
+        .route("/api/omni/backup", post(omni_backup::apply))
         .route("/api/omni/apply", post(omni::apply))
         .route("/api/omni/check", post(endpoint_checks::run))
         .route("/api/omni/ca", get(omni::ca))
@@ -183,12 +182,6 @@ fn router(app: App) -> Router {
 }
 #[tokio::main]
 pub(crate) async fn run() -> anyhow::Result<()> {
-    if std::env::args().nth(1).as_deref() == Some("--omni-host-check") {
-        return omni_host::check().await;
-    }
-    if std::env::args().nth(1).as_deref() == Some("--omni-host") {
-        return omni_host::serve().await;
-    }
     if std::env::args().any(|a| a == "--connection-agent-healthcheck") {
         anyhow::ensure!(
             connections::agent_info().is_some(),
