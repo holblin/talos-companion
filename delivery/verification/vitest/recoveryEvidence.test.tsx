@@ -1,3 +1,4 @@
+import Secret from "../../../client/components/Secret";
 import { OmniConfiguration } from "../../../client/access/AccessPages";
 import { reviewStep } from "../../../client/access/OmniProgress";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -113,12 +114,49 @@ it("keeps the expected cluster pending after a successful probe and an unrelated
   expect(screen.getByText(/Waiting for a signed snapshot/)).toBeTruthy();
 });
 
+it("opens Omni storage without credentials in the link or an Admin key", async () => {
+  const data = structuredClone(report);
+  if (!data.evidence.review) throw new Error("Missing review");
+  data.evidence.review.login = 700;
+  const user = userEvent.setup();
+  const fetchMock = mount(
+    <OmniConfiguration
+      backupKeys={<Secret label="Secret Access Key" value="sample-secret" />}
+    />,
+    data,
+  );
+  const link = await screen.findByRole("link", {
+    name: /Open Backup Storage in Omni/,
+  });
+  expect(link.getAttribute("href")).toBe(
+    "https://omni.invalid/settings/backups",
+  );
+  expect(
+    screen.queryByLabelText("Temporary Omni service account key"),
+  ).toBeNull();
+  expect(document.body.textContent).not.toContain("sample-secret");
+  screen.getByText("https://companion.test");
+  screen.getByText("us-east-1");
+  await user.click(
+    screen.getByRole("button", { name: "Copy Secret Access Key" }),
+  );
+  expect(await navigator.clipboard.readText()).toBe("sample-secret");
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(
+    false,
+  );
+});
+
 it("requires explicit consent and a masked key for the reviewed API target", async () => {
   const data = structuredClone(report);
   if (!data.evidence.review) throw new Error("Missing review");
   data.evidence.review.login = 700;
   const user = userEvent.setup();
   const fetchMock = mount(<OmniMilestones />, data);
+  await user.click(
+    await screen.findByRole("button", {
+      name: /Advanced .*Apply with an Omni service account/,
+    }),
+  );
   const input = await screen.findByLabelText(
     "Temporary Omni service account key",
   );

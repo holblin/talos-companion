@@ -283,7 +283,10 @@ export function CompanionAccess() {
     </section>
   );
 }
-export function OmniConfiguration({ children }: { children?: ReactNode } = {}) {
+export function OmniConfiguration({
+  children,
+  backupKeys,
+}: { children?: ReactNode; backupKeys?: ReactNode } = {}) {
   const [mode, setMode] = useState<"new" | "existing" | null>(null);
   const evidence = useEvidence();
   if (evidence.isPending) return <p role="status">Loading Omni progress…</p>;
@@ -349,7 +352,9 @@ export function OmniConfiguration({ children }: { children?: ReactNode } = {}) {
         {alternatives}
       </Panel>
       {fresh && <OmniBootstrap />}
-      {(resume || review?.mode === "new") && <OmniMilestones />}
+      {(resume || review?.mode === "new") && (
+        <OmniMilestones backupKeys={backupKeys} />
+      )}
       {children}
     </>
   );

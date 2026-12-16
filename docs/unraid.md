@@ -1,6 +1,6 @@
 # Deploy on Unraid
 
-For Linux amd64, check the release target `holblin/talos-companion:0.3.25` against [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags). Select an already published tag if the target is pending. For other Docker hosts, follow the [Linux instructions](../README.md#linux-with-docker-compose).
+For Linux amd64, check the release target `holblin/talos-companion:0.3.26` against [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags). Select an already published tag if the target is pending. For other Docker hosts, follow the [Linux instructions](../README.md#linux-with-docker-compose).
 
 The repository includes a build/publish workflow and a template-only bundle generator. Public templates for Companion and Omni are available in [talos-companion-unraid](https://github.com/holblin/talos-companion-unraid). See [publishing instructions](publishing.md) for registry-only Compose installation and Community Apps catalog review, which is separate from public template availability.
 

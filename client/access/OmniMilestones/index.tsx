@@ -12,10 +12,12 @@ import { useTask } from "../../shell/useTask";
 import { useEvidence, when, type Review } from "../../backups/RecoveryEvidence";
 
 function Steps({
+  backupKeys,
   review,
   refresh,
 }: {
   review: Review;
+  backupKeys?: React.ReactNode;
   refresh: () => Promise<unknown>;
 }) {
   const [cluster, setCluster] = useState(review.expected ?? "");
@@ -147,7 +149,7 @@ function Steps({
         "Owner confirmed · I signed in to Omni with my Companion account",
       )}
       {review.api_origin && !!review.login && review.reachable && !upload && (
-        <OmniBackup review={review} refresh={refresh} />
+        <OmniBackup backupKeys={backupKeys} review={review} refresh={refresh} />
       )}
       {(review.expected || (review.login && review.reachable)) && (
         <>
@@ -200,7 +202,9 @@ function Steps({
     </div>
   );
 }
-export default function OmniMilestones() {
+export default function OmniMilestones({
+  backupKeys,
+}: { backupKeys?: React.ReactNode } = {}) {
   const query = useEvidence(true);
   const review = query.data?.evidence.review;
   return (
@@ -209,7 +213,12 @@ export default function OmniMilestones() {
       {query.data &&
         !query.error &&
         (review ? (
-          <Steps key={review.id} review={review} refresh={query.refetch} />
+          <Steps
+            backupKeys={backupKeys}
+            key={review.id}
+            review={review}
+            refresh={query.refetch}
+          />
         ) : (
           <p className={documentClass("p")}>
             No configuration recorded for this issuer and callback. Generate a

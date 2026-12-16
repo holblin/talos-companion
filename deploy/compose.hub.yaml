@@ -1,6 +1,6 @@
 services:
   companion:
-    image: ${TALOS_COMPANION_IMAGE:-holblin/talos-companion:0.3.25}
+    image: ${TALOS_COMPANION_IMAGE:-holblin/talos-companion:0.3.26}
     container_name: talos-companion
     restart: unless-stopped
     user: "${PUID:-99}:${PGID:-100}"

@@ -1292,7 +1292,20 @@ export default function App() {
                     />
                   }
                 >
-                  <OmniSetup>
+                  <OmniSetup
+                    backupKeys={
+                      <>
+                        <Secret
+                          label="Access Key ID"
+                          value={overview.s3_access_key}
+                        />
+                        <Secret
+                          label="Secret Access Key"
+                          value={overview.s3_secret_key}
+                        />
+                      </>
+                    }
+                  >
                     <Disclosure styles={style({ marginY: 24 })}>
                       <DisclosureTitle>
                         Advanced settings: identity and backup credentials
