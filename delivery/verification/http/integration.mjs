@@ -503,6 +503,19 @@ test(
         403,
         "incorrect S3 signature must fail",
       );
+      // Omni v1.13.2 signs identity on list, upload and download. A Cloudflare
+      // edge changes only the transmitted value, never the canonical request.
+      const edge = { "cf-ray": "fixture", "accept-encoding": "br, gzip" };
+      const list = (headers, keys = settings) => s3(a, keys, "GET", "/omni", "", headers);
+      assert.equal((await list({"accept-encoding":"identity"})).status, 200);
+      assert.equal((await list(edge)).status, 200);
+      assert.equal((await list({"accept-encoding":"br, gzip"})).status, 403);
+      assert.equal((await list({...edge,"accept-encoding":"deflate"})).status, 403);
+      assert.equal((await list(edge, {...settings,s3_secret_key:"wrong"})).status, 403);
+      const edgePath = "/omni/cluster/edge-test";
+      assert.equal((await s3(a, settings, "PUT", edgePath, "signed test", edge)).status, 200);
+      assert.equal(await (await s3(a, settings, "GET", edgePath, "", edge)).text(), "signed test");
+      assert.equal((await s3(a, settings, "DELETE", edgePath)).status, 204);
       const snapshot = "test Omni encrypted etcd snapshot".repeat(100000);
       const put = await s3(
         a,

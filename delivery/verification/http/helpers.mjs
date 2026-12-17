@@ -95,7 +95,7 @@ export async function login(
   assert.equal(res.status, 200, await res.clone().text());
   return res.headers.get("set-cookie").split(";")[0];
 }
-export async function s3(port, settings, method, path, body = "") {
+export async function s3(port, settings, method, path, body = "", encoding = null) {
   const date = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
   const day = date.slice(0, 8);
   const scope = `${day}/us-east-1/s3/aws4_request`;
@@ -105,7 +105,8 @@ export async function s3(port, settings, method, path, body = "") {
     .sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv))
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join("&");
-  const canonical = `${method}\n${url.pathname}\n${query}\nhost:${host}\nx-amz-content-sha256:${sha(body)}\nx-amz-date:${date}\n\nhost;x-amz-content-sha256;x-amz-date\n${sha(body)}`;
+  const signed = (encoding ? "accept-encoding;" : "") + "host;x-amz-content-sha256;x-amz-date";
+  const canonical = `${method}\n${url.pathname}\n${query}\n${encoding ? "accept-encoding:identity\n" : ""}host:${host}\nx-amz-content-sha256:${sha(body)}\nx-amz-date:${date}\n\n${signed}\n${sha(body)}`;
   const stringToSign = `AWS4-HMAC-SHA256\n${date}\n${scope}\n${sha(canonical)}`;
   const key = hmac(
     hmac(hmac(hmac(`AWS4${settings.s3_secret_key}`, day), "us-east-1"), "s3"),
@@ -114,9 +115,10 @@ export async function s3(port, settings, method, path, body = "") {
   return fetch(url, {
     method,
     headers: {
+      ...(encoding ?? {}),
       "x-amz-content-sha256": sha(body),
       "x-amz-date": date,
-      authorization: `AWS4-HMAC-SHA256 Credential=${settings.s3_access_key}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${hmac(key, stringToSign).toString("hex")}`,
+      authorization: `AWS4-HMAC-SHA256 Credential=${settings.s3_access_key}/${scope}, SignedHeaders=${signed}, Signature=${hmac(key, stringToSign).toString("hex")}`,
     },
     ...(method !== "GET" && method !== "HEAD" ? { body } : {}),
   });

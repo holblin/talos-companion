@@ -132,9 +132,9 @@ async fn s3(client: &reqwest::Client, base: &str, access: &str, key: &str) -> an
     let day = &date[..8];
     let scope = format!("{day}/us-east-1/s3/aws4_request");
     let empty = hex::encode(Sha256::digest([]));
-    let signed = "host;x-amz-content-sha256;x-amz-date";
+    let signed = "accept-encoding;host;x-amz-content-sha256;x-amz-date";
     let canonical = format!(
-        "HEAD\n/omni\n\nhost:{host}\nx-amz-content-sha256:{empty}\nx-amz-date:{date}\n\n{signed}\n{empty}"
+        "GET\n/omni\n\naccept-encoding:identity\nhost:{host}\nx-amz-content-sha256:{empty}\nx-amz-date:{date}\n\n{signed}\n{empty}"
     );
     let signing = mac(
         &mac(
@@ -151,10 +151,10 @@ async fn s3(client: &reqwest::Client, base: &str, access: &str, key: &str) -> an
         hex::encode(Sha256::digest(canonical.as_bytes()))
     );
     let signature = hex::encode(mac(&signing, string.as_bytes()));
-    let response=client.head(url).header("x-amz-content-sha256",empty).header("x-amz-date",date).header("authorization",format!("AWS4-HMAC-SHA256 Credential={access}/{scope}, SignedHeaders={signed}, Signature={signature}")).send().await?;
+    let response=client.get(url).header("accept-encoding","identity").header("x-amz-content-sha256",empty).header("x-amz-date",date).header("authorization",format!("AWS4-HMAC-SHA256 Credential={access}/{scope}, SignedHeaders={signed}, Signature={signature}")).send().await?;
     anyhow::ensure!(
         response.status().is_success(),
-        "Receiver identity verified, but authenticated access to bucket omni failed"
+        "Receiver identity verified, but signed ListObjects failed for bucket omni. Check whether your proxy changes signed headers or the host"
     );
     Ok(())
 }
@@ -287,7 +287,7 @@ pub async fn run(
             "S3",
             &integration.companion_url,
             s3,
-            "Verified this Companion receiver and authenticated access to bucket omni.",
+            "Verified this Companion receiver and signed ListObjects access to bucket omni.",
         ),
     ];
     Ok(Json(

@@ -2,7 +2,7 @@ use crate::runtime::model::App;
 use axum::{
     Extension, Json, Router,
     extract::{DefaultBodyLimit, Request, State},
-    http::StatusCode,
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{any, get},
 };
@@ -37,10 +37,40 @@ async fn identity(State(app): State<App>, request: Request) -> Response {
     }
 }
 
+// Omni's AWS Go SDK signs "identity". Cloudflare replaces it with "br, gzip"
+// before sending the request to the origin. These headers grant no trust:
+// s3s must still verify the complete SigV4 signature with the stored secret.
+fn restore_signed_encoding(headers: &mut HeaderMap) {
+    if !headers.contains_key("cf-ray")
+        || !matches!(
+            headers
+                .get(header::ACCEPT_ENCODING)
+                .and_then(|v| v.to_str().ok()),
+            Some("br, gzip" | "gzip, br" | "br,gzip" | "gzip,br")
+        )
+    {
+        return;
+    }
+    let signed = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("AWS4-HMAC-SHA256 "))
+        .and_then(|s| {
+            s.split(',')
+                .find_map(|part| part.trim().strip_prefix("SignedHeaders="))
+        });
+    if signed.is_some_and(|names| names.split(';').any(|name| name == "accept-encoding")) {
+        headers.insert(
+            header::ACCEPT_ENCODING,
+            HeaderValue::from_static("identity"),
+        );
+    }
+}
+
 async fn receive(
     State(app): State<App>,
     Extension(receiver): Extension<Arc<OnceCell<S3Service>>>,
-    request: Request,
+    mut request: Request,
 ) -> Result<Response, StatusCode> {
     let (access_key, secret_key) = {
         let store = app.store.read().await;
@@ -86,6 +116,7 @@ async fn receive(
                 .ok()
                 .map(|uuid| (id.to_owned(), name.to_owned(), uuid))
         });
+    restore_signed_encoding(request.headers_mut());
     let response = service
         .call(request.map(s3s::Body::http_body_unsync))
         .await

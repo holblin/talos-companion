@@ -99,7 +99,7 @@ omnictl apply -f etcd-backup-s3-conf.yaml
 omnictl get etcdbackupoverallstatus
 ```
 
-Omni validates the target by listing its bucket. The generated resource always uses the selected Companion origin, including its port. Existing S3 aliases are ignored during setup. Reapply the resource to change a previously configured Omni installation. Use trusted HTTPS across untrusted networks. Ensure any proxy supports large streaming uploads and preserves signed request headers, paths and query parameters.
+Omni validates the target by listing its bucket. Companion 0.3.27 handles Cloudflare’s [Accept-Encoding rewrite](https://developers.cloudflare.com/fundamentals/reference/http-headers/#accept-encoding) on requests signed by Omni. If you saw `SignatureDoesNotMatch` through Cloudflare, retry Save after upgrading Companion. If it persists, confirm the endpoint has no bucket path, copy both keys again, clear Session Token and check that proxies preserve the host, path and query. The generated resource always uses the selected Companion origin, including its port. Existing S3 aliases are ignored during setup. Reapply the resource to change a previously configured Omni installation. Use trusted HTTPS across untrusted networks. Ensure any proxy supports large streaming uploads and preserves signed request headers, paths and query parameters.
 
 Use Omni’s UI or an `EtcdManualBackups.omni.sidero.dev` resource to trigger a cluster backup, and configure per-cluster automatic backups in Omni. Companion’s own schedule exports recovery bundles of data it has already received; it does not trigger Omni snapshots.
 
