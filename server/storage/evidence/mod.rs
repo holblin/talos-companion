@@ -25,6 +25,8 @@ pub struct Archive {
     pub name: String,
     pub at: u64,
     pub snapshots: Times,
+    #[serde(default)]
+    pub members: Option<BTreeMap<String, String>>,
     pub bytes: u64,
     pub digest: String,
     pub read_at: Option<u64>,
@@ -68,6 +70,8 @@ struct Evidence {
     outcomes: BTreeMap<String, Outcome>,
     review: Option<Review>,
     received: Times,
+    #[serde(default)]
+    names: BTreeMap<String, String>,
 }
 impl Default for Evidence {
     fn default() -> Self {
@@ -76,6 +80,7 @@ impl Default for Evidence {
             outcomes: BTreeMap::new(),
             review: None,
             received: Times::new(),
+            names: BTreeMap::new(),
         }
     }
 }
@@ -251,21 +256,44 @@ impl Review {
     }
 }
 
+// Compare file metadata without re-reading the snapshot body on each poll.
+pub fn fingerprint(meta: &std::fs::Metadata) -> anyhow::Result<String> {
+    let modified = meta.modified()?.duration_since(std::time::UNIX_EPOCH)?;
+    Ok(format!("{}:{}", meta.len(), modified.as_nanos()))
+}
+
 pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Value>> {
     auth::admin(&app, &headers).await?;
     let root = app.data.clone();
     let io = app.io.clone().read_owned().await;
-    let (mut data, snapshots) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-        let _io = io;
-        let files = retention::inventory(&root.join("receiver"))?;
-        let latest: Times = files
-            .into_iter()
-            .filter_map(|(cluster, files)| files.first().map(|f| (cluster, f.0)))
-            .collect();
-        Ok((load(&root)?, latest))
-    })
-    .await
-    .map_err(anyhow::Error::from)??;
+    let (mut data, snapshots, objects) =
+        tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+            let _io = io;
+            let files = retention::inventory(&root.join("receiver"))?;
+            let mut objects = Vec::new();
+            for (id, entries) in &files {
+                for (time, name) in entries {
+                    let key = format!("{id}/{name}");
+                    let meta = root.join("receiver/omni").join(&key).symlink_metadata()?;
+                    if meta.is_file() {
+                        objects.push((
+                            id.clone(),
+                            name.clone(),
+                            *time,
+                            meta.len(),
+                            fingerprint(&meta)?,
+                        ));
+                    }
+                }
+            }
+            let latest: Times = files
+                .into_iter()
+                .filter_map(|(cluster, files)| files.first().map(|f| (cluster, f.0)))
+                .collect();
+            Ok((load(&root)?, latest, objects))
+        })
+        .await
+        .map_err(anyhow::Error::from)??;
     let guard = app.store.read().await;
     let store = guard.as_ref().ok_or_else(denied)?;
     data.outcomes
@@ -278,8 +306,31 @@ pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Valu
         .is_some_and(|a| {
             retention::recovery_name(&a.name) && app.data.join("backups").join(&a.name).is_file()
         });
+    let inventory: Vec<_> = objects
+        .into_iter()
+        .map(|(id, name, time, bytes, token)| {
+            let key = format!("{id}/{name}");
+            let copies: Vec<_> = data
+                .outcomes
+                .iter()
+                .filter_map(|(destination, outcome)| {
+                    let archive = outcome.completed.as_ref()?;
+                    if destination == "local" && !present {
+                        return None;
+                    }
+                    (archive.members.as_ref()?.get(&key) == Some(&token)).then_some(destination)
+                })
+                .collect();
+            json!({"cluster":id,"name":name,"time":time,"bytes":bytes,"copies":copies})
+        })
+        .collect();
+    for outcome in data.outcomes.values_mut() {
+        if let Some(file) = &mut outcome.completed {
+            file.members = None;
+        }
+    }
     Ok(Json(
-        json!({"evidence":data,"snapshots":snapshots,"now":now(),"local_present":present}),
+        json!({"evidence":data,"inventory":inventory,"snapshots":snapshots,"now":now(),"local_present":present}),
     ))
 }
 
@@ -287,6 +338,7 @@ pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Valu
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Change {
     Threshold { hours: u32 },
+    Name { cluster: String, name: String },
     Check { id: String },
     Confirm { id: String, step: Step, done: bool },
     Expect { id: String, cluster: String },
@@ -329,6 +381,22 @@ pub async fn update(
     let guard = app.store.read().await;
     let store = guard.as_ref().ok_or_else(denied)?;
     edit(&app.data, |data| {
+        if let Change::Name { cluster, name } = change {
+            let name = name.trim();
+            if uuid::Uuid::parse_str(&cluster).is_err()
+                || !app.data.join("receiver/omni").join(&cluster).is_dir()
+                || name.len() > 128
+                || name.chars().any(char::is_control)
+            {
+                return Err(bad("Choose a known cluster and a name up to 128 bytes"));
+            }
+            if name.is_empty() {
+                data.names.remove(&cluster);
+            } else {
+                data.names.insert(cluster, name.into());
+            }
+            return Ok(());
+        }
         if let Change::Threshold { hours } = change {
             if !(1..=8760).contains(&hours) {
                 return Err(bad("Choose between 1 and 8760 hours"));

@@ -4,7 +4,7 @@
 
 ## Contract
 
-The list represents local archives. Neither a configured destination nor a recent file proves off-site recovery.
+Omni snapshots lists received objects. Backup history lists local encrypted archives. Neither a configured destination nor a recent file proves off-site recovery.
 
 ```mermaid
 flowchart TD
@@ -15,10 +15,13 @@ flowchart TD
     n4 --> n1
     n5["Destination forms"] --> n6["Settings"]
     n7["Evidence report"] --> n1
+    n7 --> Inventory[Omni snapshots]
     n7 --> n8["Compare retrieved file"]
 ```
 
 ## Modules
+
+- [Omni snapshots](OmniSnapshots/README.md) lists received objects and archive membership.
 
 - [Snapshot freshness and readback](RecoveryEvidence/README.md) — Compare the age of each snapshot and verify retrieved bytes.
 - [Destination and frequency controls](BackupSetup/README.md) — Collect destination-specific settings, expose connection actions and present the backup interval.

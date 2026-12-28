@@ -66,6 +66,7 @@ import { useTask } from "../useTask";
 import { api, ApiError } from "../api";
 import QueryNotice from "../../components/QueryNotice";
 import RecoveryPlan from "../../setup/RecoveryPlan";
+import OmniSnapshots from "../../backups/OmniSnapshots";
 import RecoveryEvidence from "../../backups/RecoveryEvidence";
 import RecoveryReadiness from "../../backups/RecoveryReadiness";
 import ContextHelp from "../../components/ContextHelp";
@@ -1118,6 +1119,9 @@ export default function App() {
             )}
             {user.admin && view === "Backups" && (
               <>
+                <Card title="Omni snapshots">
+                  <OmniSnapshots />
+                </Card>
                 {overview && (
                   <BackupDestinations
                     initialEditing={hash === "google-drive" ? "drive" : null}
@@ -1143,6 +1147,11 @@ export default function App() {
                   </>
                 )}
                 <Card title="Backup history">
+                  <p className={documentClass("p")}>
+                    Encrypted Companion recovery files. Use Create local backup
+                    to include received snapshots according to your retention
+                    settings.
+                  </p>
                   {backupsQuery.data !== undefined && (
                     <RecoveryFiles backups={backups} />
                   )}

@@ -121,3 +121,9 @@ Restoring Companion can replace the first administrator’s credentials without 
 - [S3 implementation used by Companion](https://github.com/Nugine/s3s)
 
 These interfaces were checked on November 1, 2026. End-to-end testing against your actual Omni release remains necessary.
+
+## Find an uploaded snapshot
+
+Open **Backups → Omni snapshots**. Match the UUID on Omni's Control Plane Backups page and use **Add cluster name** once for a friendly label. The path starts at the container data directory. With the default Unraid mapping, replace `/data` with `/mnt/user/appdata/talos-companion`.
+
+**Backup history** shows encrypted Companion recovery files. Choose **Create local backup** to package retained snapshots now. Confirm the new filename beside the snapshot. Keep a separate off-host copy and rehearse recovery.

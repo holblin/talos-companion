@@ -47,8 +47,16 @@ export type Review = {
 export type Report = {
   now: number;
   local_present: boolean;
+  inventory?: {
+    cluster: string;
+    name: string;
+    time: number;
+    bytes: number;
+    copies: string[];
+  }[];
   snapshots: Times;
   evidence: {
+    names?: Record<string, string>;
     received: Times;
     outcomes: Record<string, Outcome>;
     max_age_hours: number;
@@ -74,7 +82,7 @@ export function useEvidence(watchReceipt = false) {
 export function when(time: number | null | undefined) {
   return time ? new Date(time * 1000).toLocaleString() : "No record";
 }
-const destinations: Record<string, string> = {
+export const destinations: Record<string, string> = {
   local: "Local archive",
   drive: "Google Drive",
   network: "Network share",

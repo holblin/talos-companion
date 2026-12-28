@@ -65,9 +65,11 @@ fn archive(
     settings: &crate::storage::settings::Settings,
 ) -> anyhow::Result<evidence::Archive> {
     let mut tmp = tempfile::NamedTempFile::new_in(directory)?;
-    let snapshots = retention::inventory(receiver)?
-        .into_iter()
-        .filter_map(|(id, items)| items.first().map(|item| (id, item.0)))
+    let mut members = std::collections::BTreeMap::new();
+    let inventory = retention::inventory(receiver)?;
+    let snapshots = inventory
+        .iter()
+        .filter_map(|(id, items)| items.first().map(|item| (id.clone(), item.0)))
         .collect();
     {
         let output = BufWriter::with_capacity(BUFFER, tmp.as_file_mut());
@@ -89,9 +91,19 @@ fn archive(
         header.set_mode(0o600);
         header.set_cksum();
         tar.append_data(&mut header, "config.json", bytes.as_slice())?;
-        let omitted = retention::snapshot_paths(receiver, settings.retention.snapshot_keep_last)?
-            .into_iter()
-            .collect();
+        let omitted: std::collections::HashSet<_> =
+            retention::snapshot_paths(receiver, settings.retention.snapshot_keep_last)?
+                .into_iter()
+                .collect();
+        for (id, entries) in &inventory {
+            for (_, file) in entries {
+                let key = format!("{id}/{file}");
+                let path = receiver.join("omni").join(&key);
+                if !omitted.contains(&path) {
+                    members.insert(key, evidence::fingerprint(&path.symlink_metadata()?)?);
+                }
+            }
+        }
         append_receiver(&mut tar, receiver, &omitted)?;
         tar.append_dir_all("vault", receiver.parent().unwrap().join("vault"))?;
         let encrypted = tar.into_inner()?;
@@ -107,6 +119,7 @@ fn archive(
         at: now(),
         bytes,
         snapshots,
+        members: Some(members),
         digest: hex::encode(hash.finalize()),
         read_at: None,
     })

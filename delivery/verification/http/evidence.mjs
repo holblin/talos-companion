@@ -82,9 +82,18 @@ test(
       let report = await get();
       assert.deepEqual(report.snapshots, clusters);
       assert.equal(Object.keys(report.evidence.received).length, 2);
+      assert.equal(report.inventory.length, 2);
+      const item = report.inventory[0];
+      assert.equal(item.bytes, 8);
+      assert.equal(item.time, clusters[item.cluster]);
+      assert.deepEqual(item.copies, []);
+      await post(path, { action: "name", cluster: item.cluster, name: "lab" });
       const mounted = () => post("/api/backups", { destination: "mounted" });
       const first = await mounted();
       assert.equal(first.warning, null);
+      report = await get();
+      assert.equal(report.evidence.names[item.cluster], "lab");
+      assert.deepEqual(report.inventory[0].copies.sort(), ["local", "mounted"]);
       const readback = async (bytes) => {
         const form = new FormData();
         form.append("mounted", new Blob([bytes]), first.name);

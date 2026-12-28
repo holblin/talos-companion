@@ -1,3 +1,4 @@
+import OmniSnapshots from "../../../client/backups/OmniSnapshots";
 import Secret from "../../../client/components/Secret";
 import { OmniConfiguration } from "../../../client/access/AccessPages";
 import { reviewStep } from "../../../client/access/OmniProgress";
@@ -204,4 +205,22 @@ it("resumes the saved stage and only completes for the expected signed snapshot"
   expect(reviewStep(received)).toBe(6);
   expect(reviewStep({ ...received, reachable: false })).toBe(3);
   expect(reviewStep({ ...received, mode: "new" })).toBe(4);
+});
+
+it("separates received snapshots from confirmed archive copies", async () => {
+  const data = structuredClone(report);
+  data.evidence.names = { [cluster]: "lab" };
+  data.inventory = ["one", "two"].map((name, i) => ({
+    cluster,
+    name: name + ".snapshot",
+    time: 100 - i,
+    bytes: 8198404,
+    copies: i ? ["mounted"] : [],
+  }));
+  mount(<OmniSnapshots />, data);
+  expect(await screen.findAllByText("8.20 MB")).toHaveLength(2);
+  screen.getByText("lab");
+  screen.getByText("/data/receiver/omni/" + cluster + "/one.snapshot");
+  screen.getByText("No confirmed archive copy");
+  screen.getByText(/Included in Mounted directory/);
 });

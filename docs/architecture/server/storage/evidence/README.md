@@ -11,6 +11,7 @@ flowchart TD
     S[Signed S3 write] --> V{Successful completed snapshot?}
     V -->|Yes| R[Record cluster and receipt time]
     V -->|No| N[No milestone]
+    I --> Objects[Snapshot keys, sizes and archive matches]
     I[Receiver inventory] --> A[Encrypt retained snapshot set]
     A --> L[Record committed name, digest and snapshot dates]
     L --> T{External transfer}
@@ -54,3 +55,7 @@ Readback streams a multipart file under the destination key. Compare its length 
 Run the [two-cluster restart exercise](../../../../../delivery/verification/http/evidence.mjs) and [Omni registration checks](../../../../../delivery/verification/http/omni-bootstrap.mjs). A scheduled transfer failure must survive restart. Recovering the destination clears its warning while preserving old snapshot dates. A bucket probe, rejected upload or prior review cannot establish receipt for the current review.
 
 The review records the saved HTTPS Omni API origin for existing installations, falling back to the public callback origin. It binds the [S3 update](../../integration/omni_backup/README.md) to this target. On success record the acceptance time and clear previous review uploads so only a subsequent snapshot can satisfy the receipt check. Older reviews without an API origin require a fresh export for automatic setup.
+
+## Snapshot inventory
+
+The admin evidence GET returns inventory rows with cluster UUID, filename, UNIX time, bytes and matching destinations. The CSRF-protected name action sets or clears a local display label for an existing cluster directory. Names are limited to 128 UTF-8 bytes and exclude control characters. The backup writer records retained object keys with size and modification time. The report compares these metadata fields without streaming snapshot bodies. This identifies ordinary replacements but is not a cryptographic integrity check. Pre-inventory archives have unknown membership. Restore clears installation-local observations.
