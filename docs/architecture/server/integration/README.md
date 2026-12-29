@@ -20,3 +20,4 @@ flowchart TD
 - [Endpoint verification](endpoint_checks/README.md) — Run three concurrent checks from Companion.
 - [Omni configuration lifecycle](omni/README.md) — Validate profiles and origins.
 - [Omni backup API](omni_backup/README.md)
+- [Omni cluster inventory](omni_clusters/README.md)

@@ -37,3 +37,4 @@ flowchart LR
 Run mise run web:check. Revisit the CSP assertions when updating React Aria and compare with the server hashes.
 
 **Related tests** · [csp.test.tsx](../../../../../delivery/verification/vitest/csp.test.tsx) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)
+- Implementation [delivery/verification/vitest/omniClusters.test.tsx](../../../../../delivery/verification/vitest/omniClusters.test.tsx)

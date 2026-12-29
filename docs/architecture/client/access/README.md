@@ -29,3 +29,4 @@ flowchart TD
 - [New Omni configuration](OmniBootstrap/README.md) — Use server-provided bootstrap state and keep pending edits distinct from generated configuration.
 - [YAML download transport](omniDownloads/README.md) — Send the request marker and serialize optional JSON.
 - [Backup authorization](OmniBackup/README.md)
+- [Omni cluster versions](OmniClusters/README.md)
