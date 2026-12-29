@@ -127,3 +127,13 @@ These interfaces were checked on November 1, 2026. End-to-end testing against yo
 Open **Backups → Omni snapshots**. Match the UUID on Omni's Control Plane Backups page and use **Add cluster name** once for a friendly label. The path starts at the container data directory. With the default Unraid mapping, replace `/data` with `/mnt/user/appdata/talos-companion`.
 
 **Backup history** shows encrypted Companion recovery files. Choose **Create local backup** to package retained snapshots now. Confirm the new filename beside the snapshot. Keep a separate off-host copy and rehearse recovery.
+
+## Cluster versions on the admin overview
+
+After configuring Omni sign-in, give Companion read access to the same Omni instance. Sign-in alone does not grant API access.
+
+1. From an authenticated workstation, create a dedicated service account with `omnictl serviceaccount create companion-inventory -r Reader -t 720h`.
+2. Set `OMNI_READER_ENDPOINT` to the Omni HTTPS origin reachable from Companion, such as `https://omni.example.org`. Set `OMNI_READER_KEY` to the generated key value only. Use private container environment settings or the local Compose `.env` file. Keep the key out of Git and rotate it before the 30-day expiry. Never reuse the backup Admin key.
+3. Recreate the Companion container with these settings. Open the admin overview and select **Refresh clusters** to check again. The endpoint must support gRPC with a trusted certificate.
+
+Each row shows the last successful Talos OS and Kubernetes versions reported by Omni. A version marked **configured** is the cluster target when successful upgrade history is unavailable. During a rollout, individual nodes may differ. Companion shows the highest newer version in each completed Omni upgrade status. **Up to date** means Omni offers no newer version for that cluster. Missing status is shown as unknown. This view cannot start upgrades.

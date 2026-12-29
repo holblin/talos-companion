@@ -1,7 +1,7 @@
 use crate::{
     access::{companion_setup, connection_agent, connections},
     identity::{auth, oidc, recovery},
-    integration::{endpoint_checks, omni, omni_backup},
+    integration::{endpoint_checks, omni, omni_backup, omni_clusters},
     runtime::model::*,
     storage::{backup, drive, evidence, network_backup, receiver, settings, vault},
 };
@@ -150,6 +150,7 @@ fn router(app: App) -> Router {
             post(connections::inspect_certificate),
         )
         .route("/api/omni/connection/finish", post(connections::finish))
+        .route("/api/omni/clusters", get(omni_clusters::list))
         .route("/api/omni/backup", post(omni_backup::apply))
         .route("/api/omni/apply", post(omni::apply))
         .route("/api/omni/check", post(endpoint_checks::run))

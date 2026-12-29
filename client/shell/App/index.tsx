@@ -1,3 +1,4 @@
+import OmniClusters from "../../access/OmniClusters";
 import Card from "../../components/Panel";
 import { Link } from "@react-spectrum/s2/Link";
 import { documentClass } from "../../components/layout";
@@ -1106,6 +1107,7 @@ export default function App() {
                     </div>
                   </Card>
                 </div>
+                {overview?.redirect_uri && <OmniClusters userId={user.id} />}
                 <Card title="Recent recovery files">
                   {backupsQuery.data !== undefined && (
                     <RecoveryFiles backups={backups.slice(0, 3)} />

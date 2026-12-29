@@ -10,6 +10,8 @@ services:
     environment:
       SETUP_TOKEN: "${SETUP_TOKEN:-}"
       BACKUP_PASSPHRASE: "${BACKUP_PASSPHRASE:-}"
+      OMNI_READER_ENDPOINT: "${OMNI_READER_ENDPOINT:-}"
+      OMNI_READER_KEY: "${OMNI_READER_KEY:-}"
       RUST_LOG: talos_companion=info
     volumes:
       - "${DATA_PATH:-./data}:/data"

@@ -17,15 +17,13 @@ pub struct Approval {
     key: String,
 }
 
-fn command(dir: &Path, target: &str, key: &str) -> Command {
+pub(super) fn client(dir: &Path, target: &str, key: &str) -> Command {
     let mut cmd = Command::new("/usr/local/bin/omnictl");
     cmd.env_clear()
         .env("HOME", dir)
         .env("TMPDIR", dir)
         .env("OMNI_ENDPOINT", target)
         .env("OMNI_SERVICE_ACCOUNT_KEY", key)
-        .args(["apply", "-f"])
-        .arg(dir.join("s3.yaml"))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -34,6 +32,12 @@ fn command(dir: &Path, target: &str, key: &str) -> Command {
     if ca.is_file() {
         cmd.env("SSL_CERT_FILE", ca);
     }
+    cmd
+}
+
+fn command(dir: &Path, target: &str, key: &str) -> Command {
+    let mut cmd = client(dir, target, key);
+    cmd.args(["apply", "-f"]).arg(dir.join("s3.yaml"));
     cmd
 }
 
