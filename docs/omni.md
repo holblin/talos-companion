@@ -1,6 +1,6 @@
 # Connect Talos Omni
 
-For builds with the optional [Linux host helper](omni-host.md), an operator can enable reviewed restarts or cold captures. Published 0.3.29 does not include this native helper.
+For builds with the optional [Linux host helper](omni-host.md), an operator can enable reviewed restarts or cold captures. The native helper requires version 0.3.30 or later.
 
 ## Guided update of an existing installation
 
@@ -144,8 +144,10 @@ The manual action and timer use the same plan. Existing installations default to
 
 After configuring Omni sign-in, give Companion read access to the same Omni instance. Sign-in alone does not grant API access.
 
-1. From an authenticated workstation, create a dedicated service account with `omnictl serviceaccount create companion-inventory -r Reader -t 720h`.
-2. Set `OMNI_READER_ENDPOINT` to the Omni HTTPS origin reachable from Companion, such as `https://omni.example.org`. Set `OMNI_READER_KEY` to the generated key value only. Use private container environment settings or the local Compose `.env` file. Keep the key out of Git and rotate it before the 30-day expiry. Never reuse the backup Admin key.
-3. Recreate the Companion container with these settings. Open the admin overview and select **Refresh clusters** to check again. The endpoint must support gRPC with a trusted certificate.
+1. In Omni, create a dedicated **Reader** service account for inventory. An authenticated terminal can use `omnictl serviceaccount create companion-inventory -r Reader -t 720h`.
+2. On Companion's overview, check the displayed Omni HTTPS address, paste only the key and select **Connect Reader**. The server verifies cluster access before encrypting the key in local appdata. No container change is needed. Use **Replace Reader key** before expiry. **Forget Reader key** removes the local copy. Revoke unused keys in Omni as well.
+3. Reconnect after changing the Omni address or restoring onto a new host. Keep the backup passphrase available. The endpoint must support gRPC and trusted TLS. The optional legacy pair `OMNI_READER_ENDPOINT` and `OMNI_READER_KEY` overrides app settings. Never reuse a backup Admin key.
+
+Companion issues OIDC tokens for interactive login. Omni grants API privileges to registered signing keys and enforces roles. A successful test confirms read access and cannot rule out extra privileges. Choose Reader explicitly.
 
 Each row shows the last successful Talos OS and Kubernetes versions reported by Omni. A version marked **configured** is the cluster target when successful upgrade history is unavailable. During a rollout, individual nodes may differ. Companion shows the highest newer version in each completed Omni upgrade status. **Up to date** means Omni offers no newer version for that cluster. Missing status is shown as unknown. This view cannot start upgrades.

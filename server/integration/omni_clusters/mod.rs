@@ -1,9 +1,11 @@
 use super::{omni, omni_backup};
+use crate::{access::connections, storage::backup_format};
 use crate::{identity::auth, runtime::model::*};
 use axum::{Json, extract::State, http::HeaderMap};
 use semver::Version;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::io::Write;
 use std::{collections::BTreeMap, process::Stdio, time::Duration};
 
 type Resources = BTreeMap<String, Value>;
@@ -95,34 +97,175 @@ fn component(configured: &Value, status: Option<&Value>) -> Value {
     json!({"version":current,"configured":last.is_none(),"state":state,"update":update})
 }
 
-pub async fn list(State(app): State<App>, headers: HeaderMap) -> Result<Json<Value>> {
-    auth::admin(&app, &headers).await?;
-    // Pin the credential to an operator-provided origin, independent of mutable UI settings.
+const FILE: &str = "omni-reader.age";
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reader {
+    endpoint: String,
+    key: String,
+}
+
+fn target() -> String {
+    omni::origin(&connections::settings().omni_origin).unwrap_or_default()
+}
+
+fn environment() -> Option<Reader> {
     let endpoint = std::env::var("OMNI_READER_ENDPOINT").unwrap_or_default();
     let key = std::env::var("OMNI_READER_KEY").unwrap_or_default();
-    if endpoint.is_empty() || key.trim().is_empty() {
-        return Ok(Json(json!({"configured":false})));
+    (!key.trim().is_empty()).then_some(Reader { endpoint, key })
+}
+
+fn valid(reader: &Reader, endpoint: &str) -> bool {
+    !endpoint.is_empty()
+        && reader.endpoint == endpoint
+        && !reader.key.is_empty()
+        && reader.key.len() <= 32768
+        && !reader.key.contains(['\0', '\r', '\n', ' '])
+        && !reader.key.starts_with("OMNI_SERVICE_ACCOUNT_KEY=")
+}
+
+pub async fn save(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Json(mut reader): Json<Reader>,
+) -> Result<Json<Value>> {
+    auth::csrf(&app, &headers)?;
+    auth::admin(&app, &headers).await?;
+    let _guard = app
+        .backup_lock
+        .try_lock()
+        .map_err(|_| bad("Another operation is running."))?;
+    if environment().is_some() {
+        return Err(bad("Reader access is managed by the container."));
     }
-    let endpoint = omni::origin(&endpoint)?;
+    let path = app.data.join(FILE);
+    if reader.key.is_empty() && reader.endpoint.is_empty() {
+        match std::fs::remove_file(path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(anyhow::Error::from(e).into()),
+        }
+    } else {
+        reader.key = reader.key.trim().to_owned();
+        if !valid(&reader, &target()) {
+            return Err(bad(
+                "Check the saved Omni address and enter only the Reader key.",
+            ));
+        }
+        read(
+            &app,
+            &reader.endpoint,
+            &reader.key,
+            "Clusters.omni.sidero.dev",
+        )
+        .await?;
+        let pass = app.backup_passphrase.clone();
+        let endpoint = reader.endpoint.clone();
+        let tmp = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+            let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+            let mut writer = backup_format::encrypt(&mut tmp, &pass)?;
+            writer.write_all(&serde_json::to_vec(&reader)?)?;
+            writer.finish()?;
+            tmp.as_file().sync_all()?;
+            Ok(tmp)
+        })
+        .await
+        .map_err(anyhow::Error::from)??;
+        auth::admin(&app, &headers).await?;
+        if endpoint != target() {
+            return Err(bad("Omni address changed. Review it again."));
+        }
+        tmp.persist(app.data.join(FILE))
+            .map_err(anyhow::Error::from)?;
+    }
+    Ok(Json(json!({"ok":true})))
+}
+
+pub async fn list(State(app): State<App>, headers: HeaderMap) -> Result<Json<Value>> {
+    auth::admin(&app, &headers).await?;
+    let endpoint = target();
+    let managed = environment();
+    let editable = managed.is_none();
+    let reader = if let Some(mut env) = managed {
+        env.endpoint = omni::origin(if env.endpoint.is_empty() {
+            return Err(bad("Set the endpoint for the container Reader key."));
+        } else {
+            &env.endpoint
+        })?;
+        env
+    } else {
+        let path = app.data.join(FILE);
+        if !path.try_exists().map_err(anyhow::Error::from)? {
+            return Ok(Json(
+                json!({"configured":false,"endpoint":endpoint,"saved":false}),
+            ));
+        }
+        let pass = app.backup_passphrase.clone();
+        let saved = tokio::task::spawn_blocking(move || -> anyhow::Result<Reader> {
+            let stream = backup_format::decrypt(std::fs::File::open(path)?, &pass)?;
+            Ok(serde_json::from_reader(stream)?)
+        })
+        .await
+        .map_err(anyhow::Error::from)?;
+        match saved {
+            Ok(r) if valid(&r, &endpoint) => r,
+            _ => {
+                return Ok(Json(
+                    json!({"configured":false,"endpoint":endpoint,"saved":true,"error":"Omni address or encryption settings changed. Reconnect the Reader account."}),
+                ));
+            }
+        }
+    };
+    let endpoint = reader.endpoint;
+    let key = reader.key;
     let fetch = |kind| read(&app, &endpoint, key.trim(), kind);
     let (clusters, talos, kubernetes) = tokio::join!(
         fetch("Clusters.omni.sidero.dev"),
         fetch("TalosUpgradeStatuses.omni.sidero.dev"),
         fetch("KubernetesUpgradeStatuses.omni.sidero.dev")
     );
-    let rows = clusters?.into_iter().map(|(id, spec)| json!({
+    let clusters = match clusters {
+        Ok(c) => c,
+        Err(e) if editable => {
+            return Ok(Json(
+                json!({"configured":false,"endpoint":endpoint,"saved":true,"error":e.1}),
+            ));
+        }
+        Err(e) => return Err(e),
+    };
+    let rows = clusters.into_iter().map(|(id, spec)| json!({
         "name":id,
         "talos":component(&spec["talosversion"], talos.as_ref().ok().and_then(|m|m.get(&id))),
         "kubernetes":component(&spec["kubernetesversion"], kubernetes.as_ref().ok().and_then(|m|m.get(&id)))
     })).collect::<Vec<_>>();
     Ok(Json(
-        json!({"configured":true,"endpoint":endpoint,"clusters":rows}),
+        json!({"configured":true,"saved":editable,"endpoint":endpoint,"clusters":rows}),
     ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_reader_is_pinned_and_requires_a_single_key() {
+        let mut reader = Reader {
+            endpoint: "https://omni.test".into(),
+            key: "example".into(),
+        };
+        assert!(valid(&reader, "https://omni.test"));
+        assert!(!valid(&reader, "https://other.test"));
+        for invalid in [
+            "",
+            "export KEY=value",
+            "OMNI_SERVICE_ACCOUNT_KEY=value",
+            "a\nb",
+        ] {
+            reader.key = invalid.into();
+            assert!(!valid(&reader, "https://omni.test"));
+        }
+    }
 
     #[test]
     fn reads_stream_and_ignores_downgrades() {

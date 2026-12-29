@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { TextField } from "@react-spectrum/s2/TextField";
 import { Button } from "@react-spectrum/s2/Button";
 import { StatusLight } from "@react-spectrum/s2/StatusLight";
 import { style } from "@react-spectrum/s2/style" with { type: "macro" };
@@ -12,9 +14,10 @@ type ComponentVersion = {
   update: string | null;
 };
 type Inventory =
-  | { configured: false }
+  | { configured: false; endpoint: string; saved: boolean; error?: string }
   | {
       configured: true;
+      saved: boolean;
       endpoint: string;
       clusters: {
         name: string;
@@ -52,6 +55,10 @@ function Version({ label, value }: { label: string; value: ComponentVersion }) {
 }
 
 export default function OmniClusters({ userId }: { userId: string }) {
+  const [key, setKey] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const query = useQuery({
     queryKey: ["admin", userId, "omni-clusters"],
     queryFn: () => api<Inventory>("/api/omni/clusters"),
@@ -59,6 +66,28 @@ export default function OmniClusters({ userId }: { userId: string }) {
     staleTime: 60000,
   });
   const data = query.data;
+  async function change(remove: boolean) {
+    if (!data || busy || (!remove && !key.trim())) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(
+        "/api/omni/clusters",
+        remove
+          ? { endpoint: "", key: "" }
+          : { endpoint: data.endpoint, key: key.trim() },
+      );
+      setKey("");
+      setEditing(false);
+      await query.refetch();
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not save Reader access.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Card title="Omni clusters">
       {query.isError ? (
@@ -66,11 +95,12 @@ export default function OmniClusters({ userId }: { userId: string }) {
       ) : !data ? (
         <p role="status">Reading cluster versions…</p>
       ) : !data.configured ? (
-        <p>
-          To see cluster versions and available updates, set
-          OMNI_READER_ENDPOINT and OMNI_READER_KEY on Companion using an Omni
-          Reader service account.
-        </p>
+        <>
+          {data.error && <p role="alert">{data.error}</p>}
+          {!data.endpoint && (
+            <p>Save the Omni address in Omni configuration first.</p>
+          )}
+        </>
       ) : (
         <>
           <p>{data.endpoint}</p>
@@ -101,7 +131,61 @@ export default function OmniClusters({ userId }: { userId: string }) {
           )}
         </>
       )}
-      {(query.isError || data?.configured) && (
+      {data && (!data.configured || data.saved) && (
+        <>
+          {data.endpoint && (!data.configured || editing) ? (
+            <div className={style({ display: "grid", gap: 12 })}>
+              <p>
+                In Omni at <strong>{data.endpoint}</strong>, open Users →
+                Service Accounts and create a Reader account for cluster
+                versions. Paste only its key. Companion stores it encrypted on
+                this server.
+              </p>
+              <TextField
+                label="Omni Reader key"
+                type="password"
+                autoComplete="off"
+                value={key}
+                onChange={setKey}
+                isDisabled={busy}
+              />
+              <Button
+                variant="accent"
+                isDisabled={busy || !key.trim()}
+                onPress={() => {
+                  void change(false);
+                }}
+              >
+                {busy ? "Checking…" : "Connect Reader"}
+              </Button>
+            </div>
+          ) : (
+            data.configured && (
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  setEditing(true);
+                }}
+              >
+                Replace Reader key
+              </Button>
+            )
+          )}
+          {data.saved && (
+            <Button
+              variant="secondary"
+              isDisabled={busy}
+              onPress={() => {
+                void change(true);
+              }}
+            >
+              Forget Reader key
+            </Button>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </>
+      )}
+      {(query.isError || data?.configured || data?.saved) && (
         <Button
           variant="secondary"
           isDisabled={query.isFetching}

@@ -8,6 +8,8 @@ Require a Companion administrator. Use the operator-configured HTTPS origin and 
 
 ```mermaid
 flowchart LR
+    Admin -->|POST with CSRF| VerifyReader --> EncryptedLocalFile
+    EncryptedLocalFile --> CheckPinnedOrigin --> Inventory
     Admin --> Inventory
     Inventory --> Clusters
     Inventory --> TalosUpgradeStatuses
@@ -15,4 +17,7 @@ flowchart LR
 ```
 
 - `GET /api/omni/clusters`
+- `POST /api/omni/clusters`
+
+Saving a Reader key checks the saved origin and reads Clusters before atomic replacement of the age-encrypted local credential. Two empty fields remove it. A configured environment key takes precedence and requires a pinned endpoint. Never return a key, include it in recovery exports, or silently retarget it.
 - Implementation [server/integration/omni_clusters/mod.rs](../../../../../server/integration/omni_clusters/mod.rs)

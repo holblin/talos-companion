@@ -44,3 +44,45 @@ it("shows independent update states and refreshes the cluster list", async () =>
   expect(await screen.findByText(/No clusters visible/)).toBeTruthy();
   expect(screen.queryByText("homelab")).toBeNull();
 });
+
+it("connects a masked Reader key to the saved origin and forgets the local copy", async () => {
+  const endpoint = "https://omni.example";
+  const empty = { configured: false, endpoint, saved: false };
+  vi.mocked(api)
+    .mockReset()
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ ok: true })
+    .mockResolvedValueOnce({
+      configured: true,
+      endpoint,
+      saved: true,
+      clusters: [],
+    })
+    .mockResolvedValueOnce({ ok: true })
+    .mockResolvedValueOnce(empty);
+  render(
+    <Provider>
+      <QueryClientProvider client={new QueryClient()}>
+        <OmniClusters userId="owner" />
+      </QueryClientProvider>
+    </Provider>,
+  );
+  const input = await screen.findByLabelText("Omni Reader key");
+  expect(input.getAttribute("type")).toBe("password");
+  await userEvent.type(input, "example");
+  await userEvent.click(screen.getByRole("button", { name: "Connect Reader" }));
+  const remove = await screen.findByRole("button", {
+    name: "Forget Reader key",
+  });
+  expect(api).toHaveBeenCalledWith("/api/omni/clusters", {
+    endpoint,
+    key: "example",
+  });
+  expect(screen.queryByDisplayValue("example")).toBeNull();
+  await userEvent.click(remove);
+  expect(await screen.findByLabelText("Omni Reader key")).toBeTruthy();
+  expect(api).toHaveBeenCalledWith("/api/omni/clusters", {
+    endpoint: "",
+    key: "",
+  });
+});

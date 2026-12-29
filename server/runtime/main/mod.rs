@@ -154,7 +154,10 @@ fn router(app: App) -> Router {
             post(connections::inspect_certificate),
         )
         .route("/api/omni/connection/finish", post(connections::finish))
-        .route("/api/omni/clusters", get(omni_clusters::list))
+        .route(
+            "/api/omni/clusters",
+            get(omni_clusters::list).post(omni_clusters::save),
+        )
         .route("/api/omni/backup", post(omni_backup::apply))
         .route("/api/omni/apply", post(omni::apply))
         .route("/api/omni/check", post(endpoint_checks::run))

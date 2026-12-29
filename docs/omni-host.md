@@ -1,6 +1,6 @@
 # Optional Omni host helper
 
-Use this on a standalone Linux Docker host during a maintenance window. Companion stays available while Omni restarts. Manual downloads continue to work without this helper. The native helper requires a matching build of Companion from this branch. It is absent from 0.3.29.
+Use this on a standalone Linux Docker host during a maintenance window. Companion stays available while Omni restarts. Manual downloads continue to work without this helper. The native helper requires a matching build of Companion from this branch. It is available from 0.3.30.
 
 ```mermaid
 sequenceDiagram
