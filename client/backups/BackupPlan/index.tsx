@@ -17,6 +17,8 @@ type Plan = {
   host: boolean;
   host_available: boolean;
   needs_key: boolean;
+  automation?: boolean;
+  shared?: boolean;
   status: null | {
     phase: string;
     running: boolean;
@@ -175,24 +177,33 @@ export default function BackupPlan({
                 creating the archive. Persistent volumes require separate
                 backups.
               </p>
-              <TextField
-                type="password"
-                autoComplete="new-password"
-                label="Omni backup service account key"
-                value={edit.key}
-                onChange={(key) => {
-                  setEdit({ ...edit, key });
-                }}
-              />
-              <p className={documentClass("p")}>
-                Use a dedicated Omni account that can list clusters and UUIDs
-                and request manual etcd backups. The key stays encrypted on this
-                installation.{" "}
-                {plan.clusters && !plan.needs_key
-                  ? "Leave blank to keep the current key. "
-                  : ""}
-                Disabling this option removes the saved key.
-              </p>
+              {plan.automation ? (
+                <p>
+                  Uses companion-automation from Overview. Disabling fresh
+                  snapshots keeps the shared account connected.
+                </p>
+              ) : (
+                <>
+                  <TextField
+                    type="password"
+                    autoComplete="new-password"
+                    label="Omni backup service account key"
+                    value={edit.key}
+                    onChange={(key) => {
+                      setEdit({ ...edit, key });
+                    }}
+                  />
+                  <p className={documentClass("p")}>
+                    Use a dedicated Omni account that can list clusters and
+                    UUIDs and request manual etcd backups. The key stays
+                    encrypted on this installation.{" "}
+                    {plan.clusters && !plan.needs_key
+                      ? "Leave blank to keep the current key. "
+                      : ""}
+                    Disabling this option removes the saved key.
+                  </p>
+                </>
+              )}
             </>
           )}
           <Checkbox
@@ -230,7 +241,9 @@ export default function BackupPlan({
                 (edit.clusters &&
                   (!edit.target ||
                     edit.target !== plan.target ||
-                    ((!plan.clusters || plan.needs_key) && !edit.key.trim())))
+                    (!plan.automation &&
+                      (!plan.clusters || plan.needs_key) &&
+                      !edit.key.trim())))
               }
               onPress={() =>
                 void work(async () => {
@@ -239,7 +252,10 @@ export default function BackupPlan({
                     host: edit.host,
                     downtime_approved: edit.approved,
                     clusters: edit.clusters,
-                    key: edit.key,
+                    key: plan.automation ? "" : edit.key,
+                    ...(edit.clusters && plan.automation
+                      ? { shared: true }
+                      : {}),
                   });
                   setEdit(null);
                   await query.refetch();

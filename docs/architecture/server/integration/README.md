@@ -30,3 +30,5 @@ flowchart TD
 - [Omni cold capture](host_capture/README.md)
 - [Standalone Omni host process](host_agent/README.md)
 - [Reviewed host exchange](host_bridge/README.md)
+
+- [Shared Omni automation credential](omni_account/README.md)

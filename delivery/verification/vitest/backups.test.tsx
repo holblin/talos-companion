@@ -1,3 +1,4 @@
+import BackupPlan from "../../../client/backups/BackupPlan";
 import { User } from "@react-aria/test-utils";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -292,8 +293,14 @@ it("switches the native setup to NFS export and identity fields", async () => {
   const protocol = await screen.findByRole("button", {
     name: /Share protocol/,
   });
+  await waitFor(() => {
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+      true,
+    );
+  });
   await events.click(protocol);
-  await events.click(await screen.findByRole("option", { name: "NFSv3" }));
+  await screen.findByRole("option", { name: "NFSv3" });
+  await events.keyboard("{End}{Enter}");
   await waitFor(
     () => {
       expect(document.activeElement).toBe(protocol);
@@ -423,4 +430,54 @@ it("manages a saved Google application before authorization is complete", async 
   expect(
     screen.getByRole("button", { name: "Sign in with Google ↗" }),
   ).toBeTruthy();
+});
+
+it("references the shared Omni account without sending its secret", async () => {
+  const target = "https://omni.example";
+  const fetch = vi.fn(() =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          target,
+          automation: true,
+          clusters: false,
+          host: false,
+          needs_key: false,
+          host_available: false,
+          status: null,
+        }),
+      ),
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Provider>
+        <BackupPlan destination="local" enabled={false} interval={24} />
+      </Provider>
+    </QueryClientProvider>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Choose what to back up" }),
+  );
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: /Request fresh etcd/ }),
+  );
+  expect(screen.queryByLabelText("Omni backup service account key")).toBeNull();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Save backup plan" }),
+  );
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/backup-plan",
+    expect.objectContaining({
+      body: JSON.stringify({
+        target,
+        host: false,
+        downtime_approved: false,
+        clusters: true,
+        key: "",
+        shared: true,
+      }),
+    }),
+  );
 });

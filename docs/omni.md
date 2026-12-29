@@ -151,3 +151,11 @@ After configuring Omni sign-in, give Companion read access to the same Omni inst
 Companion issues OIDC tokens for interactive login. Omni grants API privileges to registered signing keys and enforces roles. A successful test confirms read access and cannot rule out extra privileges. Choose Reader explicitly.
 
 Each row shows the last successful Talos OS and Kubernetes versions reported by Omni. A version marked **configured** is the cluster target when successful upgrade history is unavailable. During a rollout, individual nodes may differ. Companion shows the highest newer version in each completed Omni upgrade status. **Up to date** means Omni offers no newer version for that cluster. Missing status is shown as unknown. This view cannot start upgrades.
+
+## One account for inventory and backup requests
+
+In **Overview → Omni clusters**, choose auto-renewing Admin access only if you trust Companion with full Omni administration. Omni requires Admin permission for key renewal. In **Omni → Settings → Service Accounts** create a dedicated Admin named **companion-automation** with a single 365-day key. Paste only the key and select **Connect automation**. No Docker variables are needed. Avoid sharing this account with other tools.
+
+To reuse it for backups, open **Backups → Choose what to back up**, select fresh snapshots and save. This also affects scheduled archives. Host capture and Omni restarts remain separate opt-ins.
+
+Companion checks every six hours and renews within 30 days of expiry. It verifies a new key before replacing the encrypted local copy and revoking its predecessor. If renewal is overdue, inspect Omni for extra keys, verify the address and check Companion logs. If the key expired or was lost, recreate the dedicated account and reconnect it. Revoke access in Omni when decommissioning. See [rotation and recovery](architecture/server/integration/omni_account/README.md).

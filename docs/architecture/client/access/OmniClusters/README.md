@@ -15,3 +15,5 @@ flowchart LR
 ```
 
 - Implementation [client/access/OmniClusters/index.tsx](../../../../../client/access/OmniClusters/index.tsx)
+
+Explicitly opt into Admin automation. Display the expiry and flag overdue renewal. Reader remains the default.

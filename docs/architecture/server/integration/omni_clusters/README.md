@@ -21,3 +21,5 @@ flowchart LR
 
 Saving a Reader key checks the saved origin and reads Clusters before atomic replacement of the age-encrypted local credential. Two empty fields remove it. A configured environment key takes precedence and requires a pinned endpoint. Never return a key, include it in recovery exports, or silently retarget it.
 - Implementation [server/integration/omni_clusters/mod.rs](../../../../../server/integration/omni_clusters/mod.rs)
+
+The optional automation flag requests [Admin enrollment](../omni_account/README.md). Return only expiry metadata alongside cluster results.

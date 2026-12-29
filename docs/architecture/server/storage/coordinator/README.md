@@ -42,3 +42,5 @@ Reject cross-origin mutations, duplicate starts, stale origins and unapproved do
 ## Implementation
 
 - Implementation [server/storage/coordinator/mod.rs](../../../../../server/storage/coordinator/mod.rs)
+
+A shared plan stores a reference to the [automation account](../../integration/omni_account/README.md) and resolves the current encrypted key for each run. Reject missing or changed bindings.

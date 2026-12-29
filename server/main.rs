@@ -22,6 +22,7 @@ mod integration {
     pub(crate) mod host_capture;
     pub(crate) mod host_transaction;
     pub(crate) mod omni;
+    pub(crate) mod omni_account;
     pub(crate) mod omni_backup;
     pub(crate) mod omni_clusters;
 }

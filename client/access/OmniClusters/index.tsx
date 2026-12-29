@@ -1,3 +1,4 @@
+import { Checkbox } from "@react-spectrum/s2/Checkbox";
 import { useState } from "react";
 import { TextField } from "@react-spectrum/s2/TextField";
 import { Button } from "@react-spectrum/s2/Button";
@@ -17,6 +18,7 @@ type Inventory =
   | { configured: false; endpoint: string; saved: boolean; error?: string }
   | {
       configured: true;
+      expires?: number | null;
       saved: boolean;
       endpoint: string;
       clusters: {
@@ -55,6 +57,7 @@ function Version({ label, value }: { label: string; value: ComponentVersion }) {
 }
 
 export default function OmniClusters({ userId }: { userId: string }) {
+  const [automation, setAutomation] = useState(false);
   const [key, setKey] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,15 +78,17 @@ export default function OmniClusters({ userId }: { userId: string }) {
         "/api/omni/clusters",
         remove
           ? { endpoint: "", key: "" }
-          : { endpoint: data.endpoint, key: key.trim() },
+          : {
+              endpoint: data.endpoint,
+              key: key.trim(),
+              ...(automation ? { automation: true } : {}),
+            },
       );
       setKey("");
       setEditing(false);
       await query.refetch();
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not save Reader access.",
-      );
+      setError(e instanceof Error ? e.message : "Could not save Omni access.");
     } finally {
       setBusy(false);
     }
@@ -104,8 +109,17 @@ export default function OmniClusters({ userId }: { userId: string }) {
       ) : (
         <>
           <p>{data.endpoint}</p>
+          {data.expires && (
+            <p role="status">
+              Omni Admin · companion-automation · Key expires{" "}
+              {new Date(data.expires * 1000).toLocaleDateString()}.{" "}
+              {data.expires * 1000 <= Date.now() + 29 * 86400000
+                ? "Renewal overdue. Check the account in Omni."
+                : "Automatic renewal starts 30 days before expiry."}
+            </p>
+          )}
           {data.clusters.length === 0 ? (
-            <p>No clusters visible to this Reader account.</p>
+            <p>No clusters visible to this account.</p>
           ) : (
             <ul className={style({ listStyleType: "none", padding: 0 })}>
               {data.clusters.map((cluster) => (
@@ -135,14 +149,34 @@ export default function OmniClusters({ userId }: { userId: string }) {
         <>
           {data.endpoint && (!data.configured || editing) ? (
             <div className={style({ display: "grid", gap: 12 })}>
+              <Checkbox
+                isSelected={automation}
+                isDisabled={busy}
+                onChange={(value) => {
+                  setAutomation(value);
+                  setKey("");
+                }}
+              >
+                Use one auto-renewing Admin account for inventory and backup
+                requests
+              </Checkbox>
               <p>
-                In Omni at <strong>{data.endpoint}</strong>, open Users →
-                Service Accounts and create a Reader account for cluster
-                versions. Paste only its key. Companion stores it encrypted on
-                this server.
+                In Omni at <strong>{data.endpoint}</strong>, open Settings →
+                Service Accounts.{" "}
+                {automation ? (
+                  <strong>
+                    Create a dedicated Admin named companion-automation with one
+                    key. Admin access allows changes to users and clusters.
+                    Companion rotates this key and revokes the previous one.
+                  </strong>
+                ) : (
+                  "Create a Reader account for cluster versions."
+                )}{" "}
+                Paste only the key. Companion stores it encrypted on this
+                server.
               </p>
               <TextField
-                label="Omni Reader key"
+                label={automation ? "Omni Admin key" : "Omni Reader key"}
                 type="password"
                 autoComplete="off"
                 value={key}
@@ -156,7 +190,11 @@ export default function OmniClusters({ userId }: { userId: string }) {
                   void change(false);
                 }}
               >
-                {busy ? "Checking…" : "Connect Reader"}
+                {busy
+                  ? "Checking…"
+                  : automation
+                    ? "Connect automation"
+                    : "Connect Reader"}
               </Button>
             </div>
           ) : (
@@ -164,10 +202,11 @@ export default function OmniClusters({ userId }: { userId: string }) {
               <Button
                 variant="secondary"
                 onPress={() => {
+                  setAutomation(!!data.expires);
                   setEditing(true);
                 }}
               >
-                Replace Reader key
+                {data.expires ? "Replace Admin key" : "Replace Reader key"}
               </Button>
             )
           )}
@@ -179,7 +218,9 @@ export default function OmniClusters({ userId }: { userId: string }) {
                 void change(true);
               }}
             >
-              Forget Reader key
+              {data.configured && data.expires
+                ? "Forget Admin key"
+                : "Forget Reader key"}
             </Button>
           )}
           {error && <p role="alert">{error}</p>}

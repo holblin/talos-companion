@@ -2,7 +2,7 @@
 use crate::{
     access::connections,
     identity::auth,
-    integration::{cluster_backup, omni},
+    integration::{cluster_backup, omni, omni_account},
     runtime::model::*,
     storage::{backup, backup_format, evidence, retention},
 };
@@ -27,6 +27,8 @@ struct Plan {
     target: String,
     issuer: String,
     sealed: Vec<u8>,
+    #[serde(default)]
+    shared: bool,
 }
 
 fn read<T: serde::de::DeserializeOwned + Default>(path: &Path) -> anyhow::Result<T> {
@@ -63,8 +65,10 @@ pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Valu
         }
     }
     let origin = target();
+    let available = omni_account::exists(&app) && omni_account::shared(&app).await.is_ok();
+    let enabled = plan.shared || !plan.sealed.is_empty();
     Ok(Json(
-        json!({"target":origin,"host_available":bridge(),"host":plan.host,"clusters":!plan.sealed.is_empty(),"needs_key":!plan.sealed.is_empty()&&(plan.target!=origin||plan.issuer!=app.issuer()),"status":status}),
+        json!({"target":origin,"host_available":bridge(),"host":plan.host,"shared":plan.shared,"automation":available,"clusters":enabled,"needs_key":enabled&&((plan.shared&&!available)||plan.target!=origin||plan.issuer!=app.issuer()),"status":status}),
     ))
 }
 
@@ -72,6 +76,8 @@ pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Valu
 #[serde(deny_unknown_fields)]
 pub struct Change {
     clusters: bool,
+    #[serde(default)]
+    shared: bool,
     host: bool,
     downtime_approved: bool,
     target: String,
@@ -107,7 +113,13 @@ pub async fn save(
             ));
         }
         let key = change.key.trim();
-        if key.is_empty() {
+        if change.shared {
+            if !key.is_empty() {
+                return Err(bad("Select one source for Omni credentials."));
+            }
+            omni_account::shared(&app).await?;
+            plan.shared = true;
+        } else if key.is_empty() {
             let old: Plan = read(&app.data.join(PLAN))?;
             if old.target != plan.target || old.issuer != plan.issuer || old.sealed.is_empty() {
                 return Err(bad(
@@ -207,16 +219,23 @@ impl Inputs {
 async fn execute(app: &App, destination: &str, scheduled: bool) -> Result<Value> {
     let plan: Plan = read(&app.data.join(PLAN))?;
     let mut inputs = Inputs::default();
-    if !plan.sealed.is_empty() {
+    if plan.shared || !plan.sealed.is_empty() {
         let pass = app.backup_passphrase.clone();
-        let (url, issuer, key): (String, String, String) =
+        let (url, issuer, key): (String, String, String) = if plan.shared {
+            (
+                plan.target.clone(),
+                plan.issuer.clone(),
+                omni_account::shared(app).await?,
+            )
+        } else {
             tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
                 let reader = backup_format::decrypt(std::io::Cursor::new(plan.sealed), &pass)?;
                 Ok(serde_json::from_reader(reader)?)
             })
             .await
             .map_err(anyhow::Error::from)?
-            .map_err(|_| bad("Re-enter the backup service account key."))?;
+            .map_err(|_| bad("Re-enter the backup service account key."))?
+        };
         if url != target() || issuer != app.issuer() || url != plan.target {
             return Err(bad(
                 "Address changed. Reconnect the backup service account.",

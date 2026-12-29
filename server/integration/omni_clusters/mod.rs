@@ -1,11 +1,11 @@
+use super::omni_account::{self, Credential as Reader, FILE, target};
 use super::{omni, omni_backup};
-use crate::{access::connections, storage::backup_format};
 use crate::{identity::auth, runtime::model::*};
 use axum::{Json, extract::State, http::HeaderMap};
 use semver::Version;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
-use std::io::Write;
+
 use std::{collections::BTreeMap, process::Stdio, time::Duration};
 
 type Resources = BTreeMap<String, Value>;
@@ -41,7 +41,7 @@ async fn read(app: &App, endpoint: &str, key: &str, kind: &str) -> Result<Resour
         .map_err(|_| bad("The bundled Omni client is unavailable."))?;
     if !output.status.success() {
         return Err(bad(
-            "Cannot read Omni clusters. Check the Reader key, endpoint and TLS trust.",
+            "Cannot read Omni clusters. Check the service account key, endpoint and TLS trust.",
         ));
     }
     parse(&output.stdout)
@@ -97,23 +97,23 @@ fn component(configured: &Value, status: Option<&Value>) -> Value {
     json!({"version":current,"configured":last.is_none(),"state":state,"update":update})
 }
 
-const FILE: &str = "omni-reader.age";
-
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Reader {
+pub struct Change {
     endpoint: String,
     key: String,
-}
-
-fn target() -> String {
-    omni::origin(&connections::settings().omni_origin).unwrap_or_default()
+    #[serde(default)]
+    automation: bool,
 }
 
 fn environment() -> Option<Reader> {
     let endpoint = std::env::var("OMNI_READER_ENDPOINT").unwrap_or_default();
     let key = std::env::var("OMNI_READER_KEY").unwrap_or_default();
-    (!key.trim().is_empty()).then_some(Reader { endpoint, key })
+    (!key.trim().is_empty()).then_some(Reader {
+        endpoint,
+        key,
+        rotation: None,
+    })
 }
 
 fn valid(reader: &Reader, endpoint: &str) -> bool {
@@ -128,7 +128,7 @@ fn valid(reader: &Reader, endpoint: &str) -> bool {
 pub async fn save(
     State(app): State<App>,
     headers: HeaderMap,
-    Json(mut reader): Json<Reader>,
+    Json(change): Json<Change>,
 ) -> Result<Json<Value>> {
     auth::csrf(&app, &headers)?;
     auth::admin(&app, &headers).await?;
@@ -139,6 +139,11 @@ pub async fn save(
     if environment().is_some() {
         return Err(bad("Reader access is managed by the container."));
     }
+    let mut reader = Reader {
+        endpoint: change.endpoint,
+        key: change.key,
+        rotation: None,
+    };
     let path = app.data.join(FILE);
     if reader.key.is_empty() && reader.endpoint.is_empty() {
         match std::fs::remove_file(path) {
@@ -150,7 +155,7 @@ pub async fn save(
         reader.key = reader.key.trim().to_owned();
         if !valid(&reader, &target()) {
             return Err(bad(
-                "Check the saved Omni address and enter only the Reader key.",
+                "Check the saved Omni address and enter only the service account key.",
             ));
         }
         read(
@@ -160,24 +165,11 @@ pub async fn save(
             "Clusters.omni.sidero.dev",
         )
         .await?;
-        let pass = app.backup_passphrase.clone();
-        let endpoint = reader.endpoint.clone();
-        let tmp = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-            let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
-            let mut writer = backup_format::encrypt(&mut tmp, &pass)?;
-            writer.write_all(&serde_json::to_vec(&reader)?)?;
-            writer.finish()?;
-            tmp.as_file().sync_all()?;
-            Ok(tmp)
-        })
-        .await
-        .map_err(anyhow::Error::from)??;
-        auth::admin(&app, &headers).await?;
-        if endpoint != target() {
-            return Err(bad("Omni address changed. Review it again."));
+        if change.automation {
+            omni_account::enroll(&app, &mut reader).await?;
         }
-        tmp.persist(app.data.join(FILE))
-            .map_err(anyhow::Error::from)?;
+        auth::admin(&app, &headers).await?;
+        omni_account::store(&app, reader).await?;
     }
     Ok(Json(json!({"ok":true})))
 }
@@ -201,22 +193,17 @@ pub async fn list(State(app): State<App>, headers: HeaderMap) -> Result<Json<Val
                 json!({"configured":false,"endpoint":endpoint,"saved":false}),
             ));
         }
-        let pass = app.backup_passphrase.clone();
-        let saved = tokio::task::spawn_blocking(move || -> anyhow::Result<Reader> {
-            let stream = backup_format::decrypt(std::fs::File::open(path)?, &pass)?;
-            Ok(serde_json::from_reader(stream)?)
-        })
-        .await
-        .map_err(anyhow::Error::from)?;
+        let saved = omni_account::load(&app).await;
         match saved {
             Ok(r) if valid(&r, &endpoint) => r,
             _ => {
                 return Ok(Json(
-                    json!({"configured":false,"endpoint":endpoint,"saved":true,"error":"Omni address or encryption settings changed. Reconnect the Reader account."}),
+                    json!({"configured":false,"endpoint":endpoint,"saved":true,"error":"Omni address or encryption settings changed. Reconnect the Omni account."}),
                 ));
             }
         }
     };
+    let expires = reader.rotation.as_ref().map(|r| r.expires);
     let endpoint = reader.endpoint;
     let key = reader.key;
     let fetch = |kind| read(&app, &endpoint, key.trim(), kind);
@@ -240,7 +227,7 @@ pub async fn list(State(app): State<App>, headers: HeaderMap) -> Result<Json<Val
         "kubernetes":component(&spec["kubernetesversion"], kubernetes.as_ref().ok().and_then(|m|m.get(&id)))
     })).collect::<Vec<_>>();
     Ok(Json(
-        json!({"configured":true,"saved":editable,"endpoint":endpoint,"clusters":rows}),
+        json!({"configured":true,"expires":expires,"saved":editable,"endpoint":endpoint,"clusters":rows}),
     ))
 }
 
@@ -253,6 +240,7 @@ mod tests {
         let mut reader = Reader {
             endpoint: "https://omni.test".into(),
             key: "example".into(),
+            rotation: None,
         };
         assert!(valid(&reader, "https://omni.test"));
         assert!(!valid(&reader, "https://other.test"));

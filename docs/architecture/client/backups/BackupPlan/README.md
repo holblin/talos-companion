@@ -21,3 +21,5 @@ Never populate the form with a stored credential. Keep errors and remote warning
 ## Implementation
 
 - Implementation [client/backups/BackupPlan/index.tsx](../../../../../client/backups/BackupPlan/index.tsx)
+
+When automation is connected, saving a fresh-snapshot plan references the shared account. Never put its key in the browser or duplicate it in the plan.

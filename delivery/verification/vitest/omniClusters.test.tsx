@@ -86,3 +86,38 @@ it("connects a masked Reader key to the saved origin and forgets the local copy"
     key: "",
   });
 });
+
+it("only enables automatic Admin renewal after explicit selection", async () => {
+  const endpoint = "https://omni.example";
+  vi.mocked(api)
+    .mockReset()
+    .mockResolvedValueOnce({ configured: false, saved: false, endpoint })
+    .mockResolvedValueOnce({ ok: true })
+    .mockResolvedValueOnce({
+      configured: true,
+      endpoint,
+      expires: 2100000000,
+      saved: true,
+      clusters: [],
+    });
+  render(
+    <Provider>
+      <QueryClientProvider client={new QueryClient()}>
+        <OmniClusters userId="owner" />
+      </QueryClientProvider>
+    </Provider>,
+  );
+  await userEvent.click(
+    await screen.findByRole("checkbox", { name: /auto-renewing Admin/ }),
+  );
+  await userEvent.type(screen.getByLabelText("Omni Admin key"), "example");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Connect automation" }),
+  );
+  expect(await screen.findByText(/Automatic renewal starts/)).toBeTruthy();
+  expect(api).toHaveBeenCalledWith("/api/omni/clusters", {
+    endpoint,
+    key: "example",
+    automation: true,
+  });
+});

@@ -227,7 +227,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
     let address = std::env::var("LISTEN_ADDR").unwrap_or("0.0.0.0:8080".into());
     let listener = tokio::net::TcpListener::bind(&address).await?;
     tracing::info!(%address,"Companion listening");
-    tokio::select! {result=companion_setup::serve(listener,router(app.clone()))=>{result?;},_=scheduled=>{},_=connections::supervise()=>{},_=tokio::signal::ctrl_c()=>{}}
+    tokio::select! {result=companion_setup::serve(listener,router(app.clone()))=>{result?;},_=scheduled=>{},_=crate::integration::omni_account::run(&app)=>{},_=connections::supervise()=>{},_=tokio::signal::ctrl_c()=>{}}
     Ok(())
 }
 fn healthcheck() -> anyhow::Result<()> {
