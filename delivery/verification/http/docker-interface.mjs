@@ -18,10 +18,15 @@ test('the image and receiver use only the shared listener',()=>{
 });
 
 for(const [file,variables,environment] of [
-  ['compose.yaml',['PUID','PGID','WEB_PORT','SETUP_TOKEN','BACKUP_PASSPHRASE','DATA_PATH'],['SETUP_TOKEN','BACKUP_PASSPHRASE','RUST_LOG']],
+  ['compose.yaml',['PUID','PGID','WEB_PORT','SETUP_TOKEN','BACKUP_PASSPHRASE','DATA_PATH','OMNI_READER_ENDPOINT','OMNI_READER_KEY'],['SETUP_TOKEN','BACKUP_PASSPHRASE','RUST_LOG','OMNI_READER_ENDPOINT','OMNI_READER_KEY']],
   ['deploy/compose.hub.yaml',['TALOS_COMPANION_IMAGE','PUID','PGID','WEB_PORT','SETUP_TOKEN','BACKUP_PASSPHRASE','DATA_PATH'],['SETUP_TOKEN','BACKUP_PASSPHRASE']],
 ]) test(`${file} keeps the existing Docker setup contract`,()=>{
   const source=read(file);
+  if(file==='compose.yaml'){
+    for(const key of ['OMNI_READER_ENDPOINT','OMNI_READER_KEY']){
+      assert.ok(source.split(/\r?\n/).some(line=>line.trim()===key+': "${'+key+':-}"'),key+' must remain optional and empty by default');
+    }
+  }
   assert.deepEqual(sorted(new Set([...source.matchAll(/\$\{([A-Z0-9_]+)/g)].map(m=>m[1]))),sorted(variables),reason);
   assert.deepEqual([...source.matchAll(/^  ([a-z][a-z_-]*):/gm)].map(m=>m[1]),['companion'],reason);
   const block=/^    environment:\r?\n((?:^      .*\r?\n)+)/m.exec(source)?.[1]??'';
