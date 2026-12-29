@@ -25,6 +25,9 @@ jobs:
         env:
           CHECK_RELEASE_BUNDLE: '1'
         run: node --test delivery/verification/http/docker-interface.mjs
+      - name: Exercise offline Omni capture with mock Docker
+        working-directory: delivery/operations/omni-capture
+        run: python3 -B -m unittest
       - name: Check owner provisioning shell
         run: bash -n delivery/operations/provision/home-setup.sh
   application:

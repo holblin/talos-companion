@@ -27,6 +27,8 @@ pub struct Archive {
     pub snapshots: Times,
     #[serde(default)]
     pub members: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    pub host_capture: bool,
     pub bytes: u64,
     pub digest: String,
     pub read_at: Option<u64>,
@@ -66,20 +68,33 @@ struct Review {
 
 #[derive(Serialize, Deserialize)]
 struct Evidence {
+    #[serde(default)]
+    history: BTreeMap<String, Summary>,
     max_age_hours: u32,
     outcomes: BTreeMap<String, Outcome>,
     review: Option<Review>,
     received: Times,
     #[serde(default)]
+    receipts: BTreeMap<String, Receipt>,
+    #[serde(default)]
     names: BTreeMap<String, String>,
+}
+#[derive(Serialize, Deserialize)]
+struct Summary {
+    host: bool,
+    bytes: u64,
+    snapshots: Vec<String>,
+    copied: Option<String>,
 }
 impl Default for Evidence {
     fn default() -> Self {
         Self {
+            history: BTreeMap::new(),
             max_age_hours: 48,
             outcomes: BTreeMap::new(),
             review: None,
             received: Times::new(),
+            receipts: BTreeMap::new(),
             names: BTreeMap::new(),
         }
     }
@@ -140,6 +155,23 @@ pub fn record(
         if let Some(file) = archive {
             outcome.completed = Some(file.clone());
             outcome.completed_at = Some(now());
+            if let Some(members) = &file.members {
+                let summary = data
+                    .history
+                    .entry(file.name.clone())
+                    .or_insert_with(|| Summary {
+                        host: file.host_capture,
+                        bytes: file.bytes,
+                        snapshots: members.keys().cloned().collect(),
+                        copied: None,
+                    });
+                if destination != "local" {
+                    summary.copied = Some(destination.into());
+                }
+                data.history.retain(|name, _| {
+                    retention::recovery_name(name) && root.join("backups").join(name).is_file()
+                });
+            }
         }
         Ok(())
     })
@@ -234,10 +266,40 @@ pub fn checked(app: &App, store: &Store, origin: &str, reachable: bool) {
     }
 }
 
-pub fn received(root: &Path, cluster: &str) {
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Receipt {
+    pub key: String,
+    pub token: String,
+    pub sequence: String,
+}
+
+pub fn receipts(root: &Path) -> anyhow::Result<BTreeMap<String, Receipt>> {
+    Ok(load(root)?.receipts)
+}
+
+pub fn label_clusters(root: &Path, clusters: &[(String, String)]) -> Result<()> {
+    edit(root, |data| {
+        for (id, name) in clusters {
+            if !name.is_empty() && name.len() <= 128 && !name.chars().any(char::is_control) {
+                data.names.entry(id.clone()).or_insert_with(|| name.clone());
+            }
+        }
+        Ok(())
+    })
+}
+
+pub fn received(root: &Path, cluster: &str, key: String, token: String) {
     if edit(root, |data| {
         let at = now();
         data.received.insert(cluster.into(), at);
+        data.receipts.insert(
+            cluster.into(),
+            Receipt {
+                key,
+                token,
+                sequence: uuid::Uuid::new_v4().to_string(),
+            },
+        );
         if let Some(review) = &mut data.review {
             review.uploads.insert(cluster.into(), at);
         }
@@ -324,6 +386,16 @@ pub async fn get(State(app): State<App>, headers: HeaderMap) -> Result<Json<Valu
             json!({"cluster":id,"name":name,"time":time,"bytes":bytes,"copies":copies})
         })
         .collect();
+    data.history.retain(|name, summary| {
+        retention::recovery_name(name)
+            && app
+                .data
+                .join("backups")
+                .join(name)
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() == summary.bytes)
+    });
+    data.receipts.clear();
     for outcome in data.outcomes.values_mut() {
         if let Some(file) = &mut outcome.completed {
             file.members = None;

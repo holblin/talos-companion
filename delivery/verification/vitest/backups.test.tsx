@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import BackupDestinations, {
   BackupFrequency,
+  RecoveryRetention,
 } from "../../../client/backups/BackupSetup";
 
 const overview = {
@@ -45,20 +46,15 @@ function mount(
         : fetch(input, init),
     ),
   );
-  const createBackup = vi.fn(async () => {});
   const refresh = vi.fn(async () => {});
   const result = render(
     <QueryClientProvider client={new QueryClient()}>
       <Provider locale="en-US">
-        <BackupDestinations
-          overview={info}
-          createBackup={createBackup}
-          refresh={refresh}
-        />
+        <BackupDestinations overview={info} refresh={refresh} />
       </Provider>
     </QueryClientProvider>,
   );
-  return { ...result, createBackup, refresh };
+  return { ...result, refresh };
 }
 
 it("offers setup directly on unconfigured backup cards and saves Google credentials before sign-in", async () => {
@@ -328,6 +324,40 @@ it("switches the native setup to NFS export and identity fields", async () => {
   );
 });
 
+it("opts into calendar retention while preserving the previous count", async () => {
+  const { container } = render(
+    <Provider locale="en-US">
+      <form>
+        <RecoveryRetention
+          retention={{ recovery_keep_last: 0, snapshot_keep_last: 30 }}
+        />
+      </form>
+    </Provider>,
+  );
+  const form = container.querySelector("form");
+  if (!form) throw new Error("Expected retention form");
+  expect(new FormData(form).has("daily")).toBe(false);
+  const picker = new User({ interactionType: "keyboard" }).createTester(
+    "Select",
+    {
+      root: screen.getByRole("button", { name: /Recovery file retention/ }),
+    },
+  );
+  await picker.toggleOptionSelection({
+    option: "Keep daily, weekly and monthly files",
+  });
+  expect(Object.fromEntries(new FormData(form))).toEqual({
+    recovery_keep_last: "0",
+    daily: "7",
+    weekly: "4",
+    monthly: "12",
+  });
+  await picker.toggleOptionSelection({ option: "Keep the newest files" });
+  expect(Object.fromEntries(new FormData(form))).toEqual({
+    recovery_keep_last: "0",
+  });
+});
+
 it("submits human-readable schedule choices as the backend interval", async () => {
   const { container } = render(
     <Provider locale="en-US">
@@ -347,9 +377,9 @@ it("submits human-readable schedule choices as the backend interval", async () =
   expect(new FormData(form).get("interval_seconds")).toBe("604800");
 });
 
-it("opens local management before creating a local backup", async () => {
+it("keeps local management separate from the single backup action", async () => {
   const events = userEvent.setup();
-  const { createBackup } = mount();
+  mount();
   expect(
     screen.queryByRole("button", { name: /Create local backup/ }),
   ).toBeNull();
@@ -357,13 +387,10 @@ it("opens local management before creating a local backup", async () => {
     screen.getByRole("button", { name: "Manage Local storage" }),
   );
   await screen.findByRole("dialog", { name: "Local backup management" });
-  expect(createBackup).not.toHaveBeenCalled();
-  await events.click(
-    screen.getByRole("button", { name: "Create local backup" }),
-  );
-  await waitFor(() => {
-    expect(createBackup).toHaveBeenCalledExactlyOnceWith("local");
-  });
+  expect(
+    screen.queryByRole("button", { name: "Create local backup" }),
+  ).toBeNull();
+  await events.click(screen.getByRole("button", { name: "Close" }));
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });

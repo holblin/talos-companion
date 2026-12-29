@@ -753,6 +753,7 @@ mod tests {
                 attempts: vec![],
             })),
             io: Default::default(),
+            backup_progress: Default::default(),
             backup_lock: Default::default(),
             settings: tokio::sync::watch::channel(crate::storage::settings::Settings::default()).0,
             data: dir.path().into(),

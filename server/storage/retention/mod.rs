@@ -7,6 +7,83 @@ use std::{collections::BTreeMap, path::Path};
 pub struct Retention {
     pub recovery_keep_last: usize,
     pub snapshot_keep_last: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<Calendar>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Calendar {
+    pub daily: usize,
+    pub weekly: usize,
+    pub monthly: usize,
+}
+
+impl Default for Calendar {
+    fn default() -> Self {
+        Self {
+            daily: 7,
+            weekly: 4,
+            monthly: 12,
+        }
+    }
+}
+
+fn archive_time(name: &str) -> Option<time::OffsetDateTime> {
+    let (seconds, suffix) = name
+        .strip_prefix("companion-")?
+        .strip_suffix(".tcb")?
+        .split_once('-')?;
+    if suffix.len() != 8
+        || !suffix.bytes().all(|b| b.is_ascii_hexdigit())
+        || !seconds.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    time::OffsetDateTime::from_unix_timestamp(seconds.parse().ok()?).ok()
+}
+
+impl Retention {
+    pub fn unlimited(self) -> bool {
+        self.calendar.is_none() && self.recovery_keep_last == 0
+    }
+
+    /// Input is in destination-specific legacy order, current archive first.
+    pub fn expired<T>(self, files: Vec<T>, current: &str, name: impl Fn(&T) -> &str) -> Vec<T> {
+        let Some(calendar) = self.calendar else {
+            if self.unlimited() {
+                return Vec::new();
+            }
+            return files.into_iter().skip(self.recovery_keep_last).collect();
+        };
+        let mut dated: Vec<_> = files
+            .into_iter()
+            .filter_map(|file| {
+                let at = archive_time(name(&file))?;
+                Some((at, file))
+            })
+            .collect();
+        dated.sort_by(|(a, x), (b, y)| {
+            b.cmp(a)
+                .then_with(|| (name(y) == current).cmp(&(name(x) == current)))
+                .then_with(|| name(y).cmp(name(x)))
+        });
+        use std::collections::HashSet;
+        let (mut days, mut weeks, mut months) = (HashSet::new(), HashSet::new(), HashSet::new());
+        dated
+            .into_iter()
+            .filter_map(|(at, file)| {
+                let date = at.date();
+                let (year, week, _) = date.to_iso_week_date();
+                // All tiers observe the same file even when another tier keeps it.
+                let daily = days.len() < calendar.daily && days.insert(date);
+                let weekly = weeks.len() < calendar.weekly && weeks.insert((year, week));
+                let monthly =
+                    months.len() < calendar.monthly && months.insert((date.year(), date.month()));
+                (!daily && !weekly && !monthly && name(&file) != current).then_some(file)
+            })
+            .collect()
+    }
 }
 
 pub fn recovery_name(name: &str) -> bool {
@@ -18,8 +95,8 @@ pub fn recovery_name(name: &str) -> bool {
 }
 
 /// Only complete, regular recovery files qualify; always protect the file just committed.
-pub fn recovery_files(dir: &Path, keep: usize, current: &str) -> anyhow::Result<usize> {
-    if keep == 0 {
+pub fn recovery_files(dir: &Path, keep: Retention, current: &str) -> anyhow::Result<usize> {
+    if keep.unlimited() {
         return Ok(0);
     }
     let mut files = Vec::new();
@@ -37,7 +114,7 @@ pub fn recovery_files(dir: &Path, keep: usize, current: &str) -> anyhow::Result<
             .then_with(|| b.cmp(a))
     });
     let mut removed = 0;
-    for (name, _) in files.into_iter().skip(keep) {
+    for (name, _) in keep.expired(files, current, |file| &file.0) {
         std::fs::remove_file(dir.join(name))?;
         removed += 1;
     }
@@ -180,6 +257,35 @@ mod tests {
         }
     }
     #[test]
+    fn calendar_uses_utc_periods_and_preserves_unrecognized_files() {
+        let dir = tempfile::tempdir().unwrap();
+        // Monday Jan 4, 2021. Jan 1 and Dec 31 share an ISO week.
+        let name = |offset: i64| format!("companion-{}-abcd1234.tcb", 1609718400 + offset);
+        let day = 86400;
+        for offset in [0, 1, -day, -3 * day, -4 * day, -40 * day, -90 * day] {
+            std::fs::write(dir.path().join(name(offset)), b"file").unwrap();
+        }
+        std::fs::write(dir.path().join("companion-1-manual.tcb"), b"file").unwrap();
+        let policy = Retention {
+            recovery_keep_last: 0,
+            snapshot_keep_last: 30,
+            calendar: Some(Calendar {
+                daily: 1,
+                weekly: 2,
+                monthly: 2,
+            }),
+        };
+        assert_eq!(
+            recovery_files(dir.path(), policy, &name(-90 * day)).unwrap(),
+            3
+        );
+        for offset in [1, -day, -4 * day, -90 * day] {
+            assert!(dir.path().join(name(offset)).exists());
+        }
+        assert!(dir.path().join("companion-1-manual.tcb").exists());
+    }
+
+    #[test]
     fn recovery_retention_protects_current_and_ignores_other_files() {
         let dir = tempfile::tempdir().unwrap();
         for name in [
@@ -192,7 +298,16 @@ mod tests {
             std::fs::write(dir.path().join(name), b"file").unwrap();
         }
         assert_eq!(
-            recovery_files(dir.path(), 1, "companion-100-a.tcb").unwrap(),
+            recovery_files(
+                dir.path(),
+                Retention {
+                    recovery_keep_last: 1,
+                    snapshot_keep_last: 30,
+                    calendar: None
+                },
+                "companion-100-a.tcb"
+            )
+            .unwrap(),
             2
         );
         assert!(dir.path().join("companion-100-a.tcb").exists());

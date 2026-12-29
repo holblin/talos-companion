@@ -22,6 +22,7 @@ impl Default for Settings {
             retention: Retention {
                 recovery_keep_last: 7,
                 snapshot_keep_last: 30,
+                calendar: None,
             },
             schedule: Schedule {
                 enabled: true,
@@ -49,6 +50,13 @@ impl Settings {
                 && self.retention.snapshot_keep_last <= 1_000_000,
             "Retention counts must be between 0 and 1,000,000"
         );
+        if let Some(calendar) = self.retention.calendar {
+            let counts = [calendar.daily, calendar.weekly, calendar.monthly];
+            anyhow::ensure!(
+                counts.iter().all(|&n| n <= 1_000_000) && counts != [0; 3],
+                "Choose at least one calendar period and at most 1,000,000 of each"
+            );
+        }
         Ok(())
     }
     pub fn load(data: &Path) -> anyhow::Result<Self> {
@@ -177,6 +185,31 @@ mod tests {
         advance(Duration::from_secs(1)).await;
         assert_eq!(task.await.unwrap().destination, "mounted");
     }
+    #[test]
+    fn calendar_is_opt_in_and_validated() {
+        let mut settings = Settings::default();
+        let mut json = serde_json::to_value(&settings).unwrap();
+        assert!(json["retention"].get("calendar").is_none());
+        json["retention"]["calendar"] = serde_json::json!({});
+        settings = serde_json::from_value(json).unwrap();
+        let mut calendar = settings.retention.calendar.unwrap();
+        assert_eq!(
+            (calendar.daily, calendar.weekly, calendar.monthly),
+            (7, 4, 12)
+        );
+        calendar.daily = 1_000_001;
+        settings.retention.calendar = Some(calendar);
+        assert!(settings.validate().is_err());
+        calendar.daily = 0;
+        calendar.weekly = 0;
+        calendar.monthly = 0;
+        settings.retention.calendar = Some(calendar);
+        assert!(settings.validate().is_err());
+        calendar.monthly = 1;
+        settings.retention.calendar = Some(calendar);
+        assert!(settings.validate().is_ok());
+    }
+
     #[test]
     fn config_roundtrip_and_validation() {
         let dir = tempfile::tempdir().unwrap();

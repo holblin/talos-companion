@@ -35,3 +35,7 @@ The committed file records its byte length, SHA-256 and latest archived snapshot
 Corrupt the encrypted tail and verify setup remains available. For a valid archive swap receiver, vault and config before persisting state. On commit error reverse completed swaps. Test a failed remote transfer independently and confirm local download still works.
 
 **Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [network-backup.mjs](../../../../../delivery/verification/http/network-backup.mjs) · [streaming.mjs](../../../../../delivery/verification/http/streaming.mjs)
+
+## Coordinated backups
+
+The coordinator passes a required set of fresh signed object keys and metadata. Before commit the writer checks these against retained files under the exclusive receiver lock. A successful cold capture is streamed as an opaque vault TAR inside the encrypted archive. Restore stages it without extracting host files. Explicit API exports through POST /api/backups still archive existing state only.

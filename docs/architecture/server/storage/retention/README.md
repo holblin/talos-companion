@@ -23,3 +23,7 @@ flowchart TD
 Mix two clusters with a manual snapshot, multipart files and metadata. Keep the newest N per cluster, prune associated sidecars and preserve unrelated entries. Protect the just-created recovery file even under clock skew.
 
 **Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs)
+
+## Coordinated backups
+
+With optional calendar retention, preserve the union of the newest archive per populated UTC day, ISO week and month up to each configured limit, always including the just-written file. Leave unknown names alone. Apply this independently at each destination. This changes neither snapshot pruning nor count-only policies.

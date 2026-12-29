@@ -16,7 +16,7 @@ import RecoveryPassphrase from "../RecoveryPassphrase";
 import RecoveryPlan from "../RecoveryPlan";
 
 type Settings = {
-  retention: { recovery_keep_last: number; snapshot_keep_last: number };
+  retention: import("../../backups/BackupSetup").Retention;
   schedule: { enabled: boolean; interval_seconds: number; destination: string };
 };
 type Deployment = {

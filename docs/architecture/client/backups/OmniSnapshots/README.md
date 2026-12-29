@@ -4,7 +4,7 @@
 
 ## Contract
 
-Show admins the recognized files currently stored in the Omni bucket, grouped by UUID and newest first. Display the optional local name, decimal size, snapshot time and container path. A name changes only the installation's display label. Clear it to revert to the UUID. Omni supplies the UUID in the key. It does not supply a friendly name.
+Combine the supplied local archives with the admin snapshot inventory. Keep downloads available while evidence loads or fails. Expand a snapshot to check membership or edit its cluster label. Display the optional local name, decimal size, snapshot time and container path. A name changes only the installation's display label. Clear it to revert to the UUID. Omni supplies the UUID in the key. It does not supply a friendly name.
 
 ```mermaid
 flowchart LR
@@ -12,8 +12,8 @@ flowchart LR
     Labels[Local cluster names] --> Report
     Archive[Latest completed archive per destination] --> Match{Same key, size and modification time?}
     Match -->|Yes and copy eligible| Report
-    Report --> Inventory[Omni snapshots]
-    Inventory -->|Create local backup| History[Encrypted recovery files]
+    Report --> History[Backup history]
+    Files[Local encrypted archives] --> History
 ```
 
 ## Acceptance

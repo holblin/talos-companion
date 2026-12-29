@@ -12,6 +12,8 @@ flowchart TD
     n0 --> n2["Google authorization"]
     n0 --> n3["Network probe"]
     n4["Frequency selection"] --> n5["Schedule fields"]
+    R[Count or calendar retention] --> n5
+    n5 --> C[Manual and scheduled runs]
 ```
 
 ## Implementation

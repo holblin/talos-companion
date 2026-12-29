@@ -10,7 +10,13 @@ The local commit is the recovery boundary. A remote warning can coexist with a v
 flowchart TD
     n0["S3 receiver"] --> n1["Receiver tree"] --> n2["Archive"]
     n3["Vault"] --> n2
-    n4["Settings"] --> n5["Scheduler"] --> n2
+    n4["Settings"] --> n5["Scheduler"] --> C[Coordinator]
+    UI[Back up now] --> C
+    C -->|Optional| Fresh[Request and verify fresh cluster uploads]
+    Fresh --> n0
+    C -->|Optional| Host[Offline Omni host capture]
+    Host --> n2
+    C --> n2
     n2 --> n6["Local commit"] --> n7["Transfer"]
     n7 --> n8["Drive"]
     n7 --> n9["Network share"]
@@ -33,3 +39,15 @@ flowchart TD
 - [Retention policy](retention/README.md) — Zero disables the corresponding pruning policy.
 - [Google Drive destination](drive/README.md) — Require a configured OAuth client and a verified HTTPS callback origin.
 - [Network share destination](network_backup/README.md) — Use native NFSv3 or SMB clients.
+
+- [Backup coordinator](coordinator/README.md)
+
+## Why separate containers
+
+Companion provides identity and backup storage while Omni is unavailable. Running both daemons in one image would require supervision and couple their upgrades. Keep independent images and lifecycle boundaries. Omni requests use its authenticated API. The optional host helper accepts no commands or configuration writes and has no route to change authentication or S3 settings. A future configuration operation would need a separately reviewed diff, preserved original, health checks and rollback.
+
+### Configuration ownership
+
+Keep one source of truth per setting. Companion can prepare the OIDC issuer, client credentials, scopes and callback, and configure the S3 receiver and bucket. The operator owns advertised addresses, machine and Kubernetes endpoints, account UUID, storage, certificates and unrelated authentication choices. Continue using reviewed configuration files for restart-bound changes. Service accounts used to trigger snapshots do not authorize configuration edits.
+
+A future host apply operation should compare the reviewed file digest with the live file, reject drift, write only approved fields atomically and preserve a private rollback copy. Verify the API, a real sign-in and a signed test upload before retiring the previous credentials. Keep an independent path to the host if either application fails.

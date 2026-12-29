@@ -90,7 +90,23 @@ beforeEach(() => {
       else if (path === "/api/setup" || path === "/api/restore") {
         initialized = true;
         value = {};
-      } else if (path === "/api/recovery/evidence")
+      } else if (path === "/api/backup-run") value = { started: true };
+      else if (path === "/api/backup-plan")
+        value = {
+          host: false,
+          clusters: false,
+          host_available: false,
+          needs_key: false,
+          target: "",
+          status: requests.some((r) => r.path === "/api/backup-run")
+            ? {
+                phase: "Backup complete",
+                running: false,
+                name: "new-test-recovery.tcb",
+              }
+            : null,
+        };
+      else if (path === "/api/recovery/evidence")
         value = {
           now: 100,
           local_present: false,
@@ -305,24 +321,22 @@ describe("Spectrum frontend workflows", () => {
     expect(screen.queryByRole("menuitem", { name: /Sort/i })).toBeNull();
   });
 
-  it("puts all backup destinations before the history table and settings", async () => {
+  it("puts unified history before settings and destinations", async () => {
     initialized = true;
     authenticated = true;
     const events = userEvent.setup();
     mount();
     await events.click(await screen.findByRole("link", { name: "Backups" }));
-    const table = await screen.findByRole("grid", {
-      name: "Encrypted recovery files",
+    const table = await screen.findByRole("list", {
+      name: "Backup history",
     });
     for (const name of ["Local storage", "Google Drive", "NFS / SMB"]) {
       expect(
-        screen.getByRole("region", { name }).compareDocumentPosition(table) &
+        table.compareDocumentPosition(screen.getByRole("region", { name })) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    expect(
-      within(table).getByRole("columnheader", { name: /^Download/ }),
-    ).toBeTruthy();
+    expect(within(table).getByRole("link", { name: /^Download/ })).toBeTruthy();
     expect(
       table.compareDocumentPosition(
         screen.getByRole("button", { name: "Backup settings" }),
@@ -808,30 +822,20 @@ describe("Spectrum frontend workflows", () => {
     await events.click(screen.getByRole("button", { name: "Sign in →" }));
     await screen.findAllByRole("button", { name: "Account menu" });
     expect(screen.queryByText("Workspace data loaded")).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Create local backup" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back up now" })).toBeNull();
     await events.click(screen.getByRole("link", { name: "Backups" }));
     expect(router.state.location.pathname).toBe("/backups");
     await screen.findByRole("heading", { name: "Backup history" });
-    await screen.findByRole("grid", { name: "Encrypted recovery files" });
-    await events.click(
-      screen.getByRole("button", { name: "Create local backup" }),
+    await screen.findByRole("list", { name: "Backup history" });
+    await events.click(screen.getByRole("button", { name: "Back up now" }));
+    await screen.findByText(/Backup complete.*new-test-recovery/);
+    expect(requests.some((request) => request.path === "/api/backup-run")).toBe(
+      true,
     );
-    await screen.findByText("Backup saved: new-test-recovery.tcb");
-    expect(
-      requests.some(
-        (request) =>
-          request.path === "/api/backups" &&
-          JSON.stringify(request.body) === '{"destination":"local"}',
-      ),
-    ).toBe(true);
     await events.click(screen.getByRole("link", { name: "Settings" }));
     expect(router.state.location.pathname).toBe("/settings");
     await screen.findByRole("heading", { name: "Backup settings" });
-    expect(
-      screen.queryByRole("button", { name: "Create local backup" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back up now" })).toBeNull();
     const settingsHelp = screen.getByRole("button", {
       name: "How backup settings apply",
     });

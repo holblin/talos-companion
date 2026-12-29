@@ -130,14 +130,13 @@ async fn receive(
     {
         let root = app.data.clone();
         let _ = tokio::task::spawn_blocking(move || {
-            if root
-                .join("receiver/omni")
-                .join(folder)
-                .join(name)
-                .symlink_metadata()
-                .is_ok_and(|m| m.is_file() && m.len() > 0)
+            let key = format!("{folder}/{name}");
+            if let Ok(meta) = root.join("receiver/omni").join(&key).symlink_metadata()
+                && meta.is_file()
+                && meta.len() > 0
+                && let Ok(token) = crate::storage::evidence::fingerprint(&meta)
             {
-                crate::storage::evidence::received(&root, &id.to_string());
+                crate::storage::evidence::received(&root, &id.to_string(), key, token);
             }
         })
         .await;

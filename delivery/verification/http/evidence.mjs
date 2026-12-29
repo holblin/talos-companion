@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -88,11 +95,77 @@ test(
       assert.equal(item.time, clusters[item.cluster]);
       assert.deepEqual(item.copies, []);
       await post(path, { action: "name", cluster: item.cluster, name: "lab" });
+      const plan = "/api/backup-plan";
+      const run = "/api/backup-run";
+      const status = async () => (await request(port, plan, { cookie })).json();
+      assert.equal((await request(port, plan)).status, 401);
+      assert.equal(
+        (
+          await request(port, run, {
+            cookie,
+            origin: "https://other.test",
+            body: {},
+          })
+        ).status,
+        400,
+      );
+      const config = {
+        clusters: false,
+        host: false,
+        downtime_approved: false,
+        target: "",
+        key: "",
+      };
+      assert.equal(
+        (await request(port, plan, { cookie, body: { ...config, host: true } }))
+          .status,
+        400,
+      );
+      await mkdir(join(data, "connections"), { recursive: true });
+      const target = "https://omni.example.test";
+      const originFile = join(data, "connections", "settings.json");
+      await writeFile(originFile, JSON.stringify({ omni_origin: target }));
+      const key = "test-only-omni-credential";
+      await post(plan, { ...config, clusters: true, target, key });
+      assert.equal((await status()).clusters, true);
+      assert.ok(!JSON.stringify(await status()).includes(key));
+      assert.ok(
+        !(await readFile(join(data, "backup-plan.json"), "utf8")).includes(key),
+      );
+      await writeFile(
+        originFile,
+        JSON.stringify({ omni_origin: "https://changed.example.test" }),
+      );
+      assert.equal((await status()).needs_key, true);
+      const finish = async () => {
+        for (let i = 0; i < 600; i++) {
+          const state = (await status()).status;
+          if (state && !state.running) return state;
+          await delay(200);
+        }
+        assert.fail("Backup did not finish");
+      };
+      await post(run, {});
+      assert.match((await finish()).error, /Address changed/);
+      await post(plan, config);
+      assert.equal((await status()).clusters, false);
+      await post(run, {});
+      assert.equal(
+        (await request(port, run, { cookie, body: {} })).status,
+        400,
+      );
+      const done = await finish();
+      assert.equal(done.phase, "Backup complete");
+      assert.equal(
+        (await get()).evidence.history[done.name].snapshots.length,
+        2,
+      );
       const mounted = () => post("/api/backups", { destination: "mounted" });
       const first = await mounted();
       assert.equal(first.warning, null);
       report = await get();
       assert.equal(report.evidence.names[item.cluster], "lab");
+      assert.equal(report.evidence.history[first.name].copied, "mounted");
       assert.deepEqual(report.inventory[0].copies.sort(), ["local", "mounted"]);
       const readback = async (bytes) => {
         const form = new FormData();

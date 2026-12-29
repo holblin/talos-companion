@@ -204,7 +204,7 @@ pub async fn upload(
     app: &App,
     name: &str,
     path: &std::path::Path,
-    keep: usize,
+    keep: crate::storage::retention::Retention,
 ) -> anyhow::Result<Option<anyhow::Error>> {
     let s = app
         .store
@@ -365,10 +365,10 @@ async fn prune(
     api: &str,
     bearer: &str,
     folder: &str,
-    keep: usize,
+    keep: crate::storage::retention::Retention,
     current: &str,
 ) -> anyhow::Result<()> {
-    if keep == 0 {
+    if keep.unlimited() {
         return Ok(());
     }
     let folder = folder.replace('\\', "\\\\").replace('\'', "\\'");
@@ -421,7 +421,7 @@ async fn prune(
             .cmp(&(a.1 == current))
             .then_with(|| b.2.cmp(&a.2))
     });
-    for (id, _, _) in files.into_iter().skip(keep) {
+    for (id, _, _) in keep.expired(files, current, |file| &file.1) {
         let mut url = url::Url::parse(api)?;
         url.path_segments_mut()
             .map_err(|_| anyhow::anyhow!("Invalid Drive API URL"))?
@@ -547,7 +547,11 @@ mod tests {
             &format!("{base}/files"),
             "test-token",
             "test-folder",
-            2,
+            crate::storage::retention::Retention {
+                recovery_keep_last: 2,
+                snapshot_keep_last: 30,
+                calendar: None,
+            },
             "companion-3-c.tcb",
         )
         .await

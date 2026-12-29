@@ -234,7 +234,7 @@ pub async fn upload(
     app: &App,
     name: &str,
     source: &Path,
-    keep: usize,
+    keep: retention::Retention,
 ) -> anyhow::Result<Option<anyhow::Error>> {
     let config = app
         .store
@@ -256,11 +256,11 @@ pub async fn upload(
         return Err(error);
     }
     let retention = async {
-        if keep > 0 {
+        if !keep.unlimited() {
             let mut files = remote.files(&config.path("")).await?;
             files.retain(|n| retention::recovery_name(n));
             files.sort_by(|a, b| (b == name).cmp(&(a == name)).then_with(|| b.cmp(a)));
-            for file in files.into_iter().skip(keep) {
+            for file in keep.expired(files, name, |file| file) {
                 remote.remove(&config.path(&file)).await?;
             }
         }

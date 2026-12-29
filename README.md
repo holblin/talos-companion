@@ -21,11 +21,11 @@ Companion can be the first service you install on an independent Docker host. If
 - Omni setup and repair: LAN/private-CA, Cloudflare DNS/ACME and Tailscale profiles, scoped configuration previews/overlays, HTTPS reachability checks, and an owner-run provisioning/migration helper. See the [home setup tutorial](docs/home-setup.md).
 - Owner recovery: request a single-use, 15-minute code from the sign-in page, read it in private server logs, and choose a new password. No command or restart is needed. Access to logs is recovery authority. See the [recovery guide](docs/home-setup.md#recover-a-forgotten-administrator-password).
 
-This is an initial implementation. The S3 backend uses the upstream experimental filesystem provider. Automated tests exercise signed S3 requests and multipart uploads; validate against your own Omni deployment before depending on it for recovery. Upload Omni encryption keys/configuration through the recovery-material vault to include them in snapshots. Companion does not automatically snapshot Omni’s own database or collect its encryption keys. See [Omni setup and recovery](docs/omni.md).
+This is an initial implementation. The S3 backend uses the upstream experimental filesystem provider. Automated tests exercise signed S3 requests and multipart uploads; validate against your own Omni deployment before depending on it for recovery. Upload Omni encryption keys/configuration through the recovery-material vault to include them in snapshots. For coordinated backups, enable fresh cluster requests in **Backups → Choose what to back up**. The separate [Omni capture helper](delivery/operations/omni-capture/README.md) can also include a stopped single-host Omni database, configuration and local keys. It requires explicit setup and permission for brief downtime on every run. See [Omni setup and recovery](docs/omni.md).
 
 ## Install Companion
 
-Use a Linux amd64 host outside the cluster. Choose one path and keep the setup port on a trusted network. The release target for this checkout is `holblin/talos-companion:0.3.28`. Check [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags) before pulling. If that tag is pending, choose a published version or build this checkout locally.
+Use a Linux amd64 host outside the cluster. Choose one path and keep the setup port on a trusted network. The release target for this checkout is `holblin/talos-companion:0.3.29`. Check [Docker Hub tags](https://hub.docker.com/r/holblin/talos-companion/tags) before pulling. If that tag is pending, choose a published version or build this checkout locally.
 
 ### Linux with Docker Compose
 
@@ -195,7 +195,11 @@ Intervals range from 60 seconds to one year; destinations are `local`, `network`
 
 Native NFSv3 and SMB connections are configured in **Backups → Set up NFS / SMB**. Enter the remote server and share details, then check access and save. No host or Docker mount is required. For host-mounted storage, map the folder to `/data/backups` and use **Local storage**.
 
-Local and mounted retention runs after a successful write. Drive retention runs after a successful upload and moves expired application-tagged recovery files in its configured folder to Trash. Remote failures preserve the new local recovery file and appear in the UI/logs. Use dedicated destination directories/folders for this instance.
+Scheduled backups always save locally first and can also copy to one mounted directory, NFS/SMB share or Google Drive folder. The interval starts again when settings are saved.
+
+For calendar retention, select **Keep daily, weekly and monthly files** or add `"calendar": {"daily": 7, "weekly": 4, "monthly": 12}` inside `retention`. An empty calendar object uses these defaults. Each destination independently keeps the newest archive from the last configured number of distinct UTC days, ISO weeks (Monday start) and months containing backups. A file can count toward all three limits. Zero disables an individual period. At least one must be enabled. The creation time comes from the generated archive name, so copying a file preserves its period. Calendar pruning skips unrecognized names and protects the new file. Remove `calendar` to resume `recovery_keep_last`. Omni snapshot counts are independent.
+
+Local, mounted and network retention runs after a successful write. Drive retention runs after a successful upload and moves expired application-tagged recovery files in its configured folder to Trash. Remote failures preserve the new local recovery file and appear in the UI/logs. Use dedicated destination directories/folders for this instance.
 
 Public URLs are configured in the setup wizard and Companion access UI. Setup requires the chosen URL to match the browser address. Add and verify HTTPS URLs, check saved addresses, and migrate the active issuer before removing an old address. Update Omni sign-in configuration after migration. Existing `PUBLIC_URL` environment values remain supported for legacy bootstrap access.
 

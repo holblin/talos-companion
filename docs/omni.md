@@ -124,9 +124,19 @@ These interfaces were checked on November 1, 2026. End-to-end testing against yo
 
 ## Find an uploaded snapshot
 
-Open **Backups → Omni snapshots**. Match the UUID on Omni's Control Plane Backups page and use **Add cluster name** once for a friendly label. The path starts at the container data directory. With the default Unraid mapping, replace `/data` with `/mnt/user/appdata/talos-companion`.
+Open **Backups → Backup history** and expand an Omni snapshot. Match the UUID on Omni's Control Plane Backups page and use **Add cluster name** once for a friendly label. The path starts at the container data directory. With the default Unraid mapping, replace `/data` with `/mnt/user/appdata/talos-companion`.
 
-**Backup history** shows encrypted Companion recovery files. Choose **Create local backup** to package retained snapshots now. Confirm the new filename beside the snapshot. Keep a separate off-host copy and rehearse recovery.
+**Backup history** lists encrypted Companion recovery files alongside snapshots, newest first. Choose **Back up now** to package retained snapshots. Expand a snapshot to check for the new archive name. Use **Download** beside a recovery archive to save it. Keep a separate off-host copy and rehearse recovery.
+
+## Run one coordinated backup
+
+1. In **Backups → Backup settings**, choose an interval and a destination. Every successful run writes an encrypted local archive and can also copy it to one configured destination. Enable calendar retention to keep the latest archive from each of the seven most recent populated UTC days, four ISO weeks and twelve months. Periods overlap. Count retention remains available. Keep the passphrase and an off-host copy separately.
+2. Under **Choose what to back up**, enable fresh snapshots. Confirm that the displayed HTTPS endpoint is the intended Omni instance. Create a dedicated service account in Omni with access to every intended cluster. It needs read/list on clusters and cluster UUIDs and read/create/update on manual etcd backup requests. Verify the permissions on your Omni version. Hidden clusters cannot be discovered. Paste the service account key once. It must remain valid when the schedule runs. Rotate before expiry. This is independent of the temporary account used to configure S3.
+3. Optionally follow the [host capture guide](../delivery/operations/omni-capture/README.md) for an embedded single-host Omni deployment. Confirm the captured directories include your actual database, configuration, certificates and encryption key files. Protect the private staging disk. External databases, KMS, independent stores and application volumes need separate protection.
+4. Select **Back up now**. A successful cluster run requires a new signed snapshot for every discovered UUID. The optional host capture starts only after those uploads finish. It temporarily stops Omni, including its management API. Companion remains online. A failed capture or incomplete set stops the run before creating a new archive. Review Omni and retry once the cause is clear. Failed remote delivery leaves a local archive and a warning.
+5. Expand the new archive in **Backup history**. Compare its contents with the expected cluster list and check the transfer result. Download a copy, verify the encrypted bytes in **Snapshot freshness and copies**, and rehearse restoration on an isolated installation. After restoring Companion, download the private `omni-host-<uuid>.tar` from **Omni credentials and recovery material** and follow the helper's offline restore instructions. Never extract it over a running service. Reauthorize automation on the new installation.
+
+The manual action and timer use the same plan. Existing installations default to archiving received snapshots without calling Omni. Enabling fresh requests does not disable Omni's own periodic backups. Avoid overlapping schedules. Scheduling a capture assumes a running host helper and independent host access.
 
 ## Cluster versions on the admin overview
 

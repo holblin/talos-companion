@@ -15,6 +15,7 @@ mod identity {
 }
 
 mod integration {
+    pub(crate) mod cluster_backup;
     pub(crate) mod endpoint_checks;
     pub(crate) mod omni;
     pub(crate) mod omni_backup;
@@ -29,6 +30,7 @@ mod runtime {
 mod storage {
     pub(crate) mod backup;
     pub(crate) mod backup_format;
+    pub(crate) mod coordinator;
     pub(crate) mod drive;
     pub(crate) mod evidence;
     pub(crate) mod network_backup;

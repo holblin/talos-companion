@@ -3,7 +3,7 @@ use crate::{
     identity::{auth, oidc, recovery},
     integration::{endpoint_checks, omni, omni_backup, omni_clusters},
     runtime::model::*,
-    storage::{backup, drive, evidence, network_backup, receiver, settings, vault},
+    storage::{backup, coordinator, drive, evidence, network_backup, receiver, settings, vault},
 };
 use axum::{
     Json, Router,
@@ -156,6 +156,11 @@ fn router(app: App) -> Router {
         .route("/api/omni/check", post(endpoint_checks::run))
         .route("/api/omni/ca", get(omni::ca))
         .route("/api/omni/talos-ca", get(omni::talos_ca))
+        .route(
+            "/api/backup-plan",
+            get(coordinator::get).post(coordinator::save),
+        )
+        .route("/api/backup-run", post(coordinator::start))
         .route("/api/backups", get(backup::list).post(backup::make))
         .route("/api/backups/mounted/check", post(backup::check_mounted))
         .route("/api/backups/network", post(network_backup::configure))
@@ -293,6 +298,7 @@ mod tests {
                 attempts: vec![],
             })),
             io: Default::default(),
+            backup_progress: Default::default(),
             backup_lock: Default::default(),
             settings: tokio::sync::watch::channel(settings::Settings::default()).0,
             data: dir.path().into(),

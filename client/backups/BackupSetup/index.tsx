@@ -42,6 +42,85 @@ type DestinationInfo = {
   network?: NetworkShare | null;
 };
 
+export type Retention = {
+  recovery_keep_last: number;
+  snapshot_keep_last: number;
+  calendar?: { daily: number; weekly: number; monthly: number };
+};
+
+export function recoverySummary(retention: Retention) {
+  const { calendar, recovery_keep_last: count } = retention;
+  if (calendar)
+    return `${String(calendar.daily)} daily, ${String(calendar.weekly)} weekly and ${String(calendar.monthly)} monthly recovery files per destination`;
+  return count
+    ? `newest ${String(count)} recovery files per destination`
+    : "all recovery files";
+}
+
+export function RecoveryRetention({ retention }: { retention: Retention }) {
+  const [calendar, setCalendar] = useState(Boolean(retention.calendar));
+  const counts = retention.calendar ?? { daily: 7, weekly: 4, monthly: 12 };
+  return (
+    <>
+      <Picker
+        label="Recovery file retention"
+        value={calendar ? "calendar" : "count"}
+        onChange={(key) => {
+          setCalendar(key === "calendar");
+        }}
+      >
+        <PickerItem id="count">Keep the newest files</PickerItem>
+        <PickerItem id="calendar">
+          Keep daily, weekly and monthly files
+        </PickerItem>
+      </Picker>
+      {calendar ? (
+        <>
+          <input
+            type="hidden"
+            name="recovery_keep_last"
+            value={retention.recovery_keep_last}
+          />
+          <p className={documentClass("p", classes("hint"))}>
+            Keep the newest file in each UTC day, Monday-based week and month
+            with backups. One file can cover several periods. Set a period to 0
+            to skip it. Keep at least one period.
+          </p>
+          {(["daily", "weekly", "monthly"] as const).map((period) => (
+            <Input
+              key={period}
+              label={
+                {
+                  daily: "Days to keep",
+                  weekly: "Weeks to keep",
+                  monthly: "Months to keep",
+                }[period]
+              }
+              name={period}
+              type="number"
+              min={0}
+              max={1000000}
+              step={1}
+              defaultValue={counts[period]}
+            />
+          ))}
+        </>
+      ) : (
+        <Input
+          label="Recovery files to keep per destination"
+          name="recovery_keep_last"
+          type="number"
+          min={0}
+          max={1000000}
+          step={1}
+          defaultValue={retention.recovery_keep_last}
+          description="Use 0 to keep all recovery files."
+        />
+      )}
+    </>
+  );
+}
+
 export function BackupFrequency({ seconds }: { seconds: number }) {
   const [frequency, setFrequency] = useState(
     [3600, 86400, 604800].includes(seconds) ? String(seconds) : "custom",
@@ -503,14 +582,7 @@ export function NetworkShareSetup({
   );
 }
 
-function LocalBackupSetup({
-  createBackup,
-  onClose,
-}: {
-  createBackup: (destination: string) => Promise<void>;
-  onClose: () => void;
-}) {
-  const { busy, error, work } = useTask();
+function LocalBackupSetup({ onClose }: { onClose: () => void }) {
   return (
     <Dialog aria-label="Local backup management">
       <Heading slot="title">Manage local storage</Heading>
@@ -525,27 +597,13 @@ function LocalBackupSetup({
           A local copy is also kept when backing up to Google Drive or NFS /
           SMB. Review, download, and restore recovery files on the Backups page.
         </p>
-        {error && (
-          <p role="alert" className={documentClass("p")}>
-            {error}
-          </p>
-        )}
+        <p className={documentClass("p")}>
+          Use Back up now to run your selected plan.
+        </p>
       </Content>
       <ButtonGroup>
-        <Button variant="secondary" onPress={onClose} isDisabled={busy}>
+        <Button variant="secondary" onPress={onClose}>
           Close
-        </Button>
-        <Button
-          variant="accent"
-          isDisabled={busy}
-          onPress={() => {
-            void work(async () => {
-              await createBackup("local");
-              onClose();
-            });
-          }}
-        >
-          {busy ? "Creating backup…" : "Create local backup"}
         </Button>
       </ButtonGroup>
     </Dialog>
@@ -555,12 +613,10 @@ function LocalBackupSetup({
 export default function BackupDestinations({
   initialEditing = null,
   overview,
-  createBackup,
   refresh,
 }: {
   initialEditing?: "drive" | "network" | null;
   overview: DestinationInfo;
-  createBackup: (destination: string) => Promise<void>;
   refresh: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState<"local" | "drive" | "network" | null>(
@@ -654,18 +710,6 @@ export default function BackupDestinations({
                   {destination.title}
                 </Text>
               </Button>
-              {destination.id !== "local" &&
-                destination.configured &&
-                (destination.id !== "drive" || overview.drive.connected) && (
-                  <Button
-                    variant="secondary"
-                    onPress={() => void createBackup(destination.id)}
-                  >
-                    {destination.id === "drive"
-                      ? "Back up to Drive →"
-                      : "Back up to share →"}
-                  </Button>
-                )}
             </ButtonGroup>
           </Panel>
         ))}
@@ -677,7 +721,6 @@ export default function BackupDestinations({
       >
         {editing === "local" ? (
           <LocalBackupSetup
-            createBackup={createBackup}
             onClose={() => {
               setEditing(null);
             }}

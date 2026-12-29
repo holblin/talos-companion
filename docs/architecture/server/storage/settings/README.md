@@ -30,3 +30,7 @@ Scheduled jobs mark their [outcomes](../evidence/README.md) as scheduled and log
 Change the interval while waiting and verify the timer restarts. Reject an enabled unconfigured network target without publishing the change. Skip work while uninitialized.
 
 **Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs) · [network-backup.mjs](../../../../../delivery/verification/http/network-backup.mjs)
+
+## Coordinated backups
+
+The backup timer invokes the same coordinator as Back up now. Optional calendar retention defaults to seven daily, four weekly and twelve monthly periods when selected. Scope, encrypted credentials and downtime consent stay local to the installation.

@@ -1,3 +1,5 @@
+import BackupTable from "../BackupTable";
+import type { Backup } from "../backupPresentation";
 import { useState } from "react";
 import { Button } from "@react-spectrum/s2/Button";
 import { TextField } from "@react-spectrum/s2/TextField";
@@ -6,7 +8,7 @@ import { documentClass } from "../../components/layout";
 import QueryNotice from "../../components/QueryNotice";
 import { api } from "../../shell/api";
 import { useTask } from "../../shell/useTask";
-import { destinations, useEvidence, when } from "../RecoveryEvidence";
+import { destinations, useEvidence } from "../RecoveryEvidence";
 
 const line = style({
   display: "flex",
@@ -89,91 +91,88 @@ function ClusterName({
   );
 }
 
-function size(bytes: number) {
-  return bytes < 1000
-    ? String(bytes) + " B"
-    : bytes < 1000000
-      ? (bytes / 1000).toFixed(1) + " KB"
-      : (bytes / 1000000).toFixed(2) + " MB";
-}
-
-export default function OmniSnapshots() {
+export default function OmniSnapshots({ backups }: { backups: Backup[] }) {
   const query = useEvidence();
   const report = query.data;
-  if (!report || query.error)
-    return <QueryNotice label="Omni snapshots" query={query} />;
-  const files = report.inventory;
-  if (!files) return <p>Snapshot inventory unavailable.</p>;
-  const groups = new Map<string, typeof files>();
-  for (const file of files) {
-    const group = groups.get(file.cluster);
-    if (group) group.push(file);
-    else groups.set(file.cluster, [file]);
-  }
+  const files = report?.inventory;
+  const names = report?.evidence.names ?? {};
   return (
     <div className={stack}>
-      <p className={documentClass("p")}>
-        {files.length
-          ? "Received from Omni. Archive status checks the latest successful recovery file per destination. Older files may lack an inventory."
-          : "No Omni snapshots received yet. Trigger an etcd backup in Omni to see it here."}
-      </p>
-      {[...groups].map(([id, items]) => (
-        <section key={id} className={stack}>
-          <ClusterName
-            id={id}
-            name={report.evidence.names?.[id] ?? ""}
-            refresh={query.refetch}
-          />
-          {items.map((file) => (
-            <article
-              key={file.name}
-              className={style({
-                borderTopWidth: 1,
-                borderTopStyle: "solid",
-                borderTopColor: "gray-300",
-                paddingTop: 12,
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              })}
-            >
-              <div className={line}>
-                <strong title={String(file.bytes) + " bytes"}>
-                  {size(file.bytes)}
-                </strong>
-                <time dateTime={new Date(file.time * 1000).toISOString()}>
-                  {when(file.time)}
-                </time>
-              </div>
-              <code>
-                /data/receiver/omni/{id}/{file.name}
-              </code>
-              <div>
-                {file.copies.length
-                  ? "Included in " +
-                    file.copies
-                      .map(
-                        (key) =>
-                          (destinations[key] ?? key) +
-                          " (" +
-                          (report.evidence.outcomes[key]?.completed?.name ??
-                            "") +
-                          ")",
-                      )
-                      .join(", ")
-                  : "No confirmed archive copy"}
-              </div>
-            </article>
-          ))}
-        </section>
-      ))}
-      <Button
-        variant="secondary"
-        isPending={query.isFetching}
-        onPress={() => void query.refetch()}
-      >
-        Refresh snapshots
-      </Button>
+      <QueryNotice label="Omni snapshots" query={query} />
+      {report && !files && <p>Snapshot inventory unavailable.</p>}
+      {files?.length === 0 && !backups.length && !query.error && (
+        <>
+          <h3 className={documentClass("h3")}>
+            Your first backup starts here.
+          </h3>
+          <p className={documentClass("p")}>
+            Create a recovery archive here or trigger an etcd backup in Omni.
+          </p>
+        </>
+      )}
+      <BackupTable
+        backups={backups}
+        snapshots={files ?? []}
+        names={names}
+        archiveDetails={(name) => {
+          const entry = report?.evidence.history?.[name];
+          if (!entry)
+            return <span>Contents unavailable for this archive.</span>;
+          return (
+            <>
+              <span>Companion identity, settings and recovery material</span>
+              {entry.host && <span>Omni host capture</span>}
+              {entry.copied && (
+                <span>
+                  Copy completed at backup time ·{" "}
+                  {destinations[entry.copied] ?? entry.copied}
+                </span>
+              )}
+              <span>Cluster snapshots · {String(entry.snapshots.length)}</span>
+              {entry.snapshots.map((key) => (
+                <code key={key}>{key}</code>
+              ))}
+            </>
+          );
+        }}
+        snapshotDetails={(file) => (
+          <>
+            <ClusterName
+              id={file.cluster}
+              name={names[file.cluster] ?? ""}
+              refresh={query.refetch}
+            />
+            <div>
+              {file.copies.length
+                ? "Included in " +
+                  file.copies
+                    .map((key) => {
+                      const archive =
+                        report?.evidence.outcomes[key]?.completed?.name;
+                      return (
+                        (destinations[key] ?? key) +
+                        (archive ? " (" + archive + ")" : "")
+                      );
+                    })
+                    .join(", ")
+                : "No confirmed archive copy"}
+            </div>
+            <p className={documentClass("p")}>
+              Only the latest successful archive per destination is checked.
+              Older archives may lack an inventory.
+            </p>
+          </>
+        )}
+      />
+      {!query.error && (
+        <Button
+          variant="secondary"
+          isPending={query.isFetching}
+          onPress={() => void query.refetch()}
+        >
+          Refresh snapshots
+        </Button>
+      )}
     </div>
   );
 }

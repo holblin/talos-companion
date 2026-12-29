@@ -31,3 +31,7 @@ flowchart LR
 Reject a leading dot, a traversal name and an oversized file. After a valid upload, verify the bytes survive restore and that deletion removes the live entry.
 
 **Related tests** · [integration.mjs](../../../../../delivery/verification/http/integration.mjs)
+
+## Coordinated backups
+
+The reserved omni-host- prefix identifies opaque host captures restored from recovery archives. Admin downloads stream files without loading the database into memory. The 16 MiB upload limit still applies to manually supplied files.

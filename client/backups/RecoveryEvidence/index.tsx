@@ -57,6 +57,10 @@ export type Report = {
   snapshots: Times;
   evidence: {
     names?: Record<string, string>;
+    history?: Record<
+      string,
+      { host: boolean; snapshots: string[]; copied: string | null }
+    >;
     received: Times;
     outcomes: Record<string, Outcome>;
     max_age_hours: number;

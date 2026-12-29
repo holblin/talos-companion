@@ -59,3 +59,7 @@ The review records the saved HTTPS Omni API origin for existing installations, f
 ## Snapshot inventory
 
 The admin evidence GET returns inventory rows with cluster UUID, filename, UNIX time, bytes and matching destinations. The CSRF-protected name action sets or clears a local display label for an existing cluster directory. Names are limited to 128 UTF-8 bytes and exclude control characters. The backup writer records retained object keys with size and modification time. The report compares these metadata fields without streaming snapshot bodies. This identifies ordinary replacements but is not a cryptographic integrity check. Pre-inventory archives have unknown membership. Restore clears installation-local observations.
+
+## Coordinated backups
+
+For newly created archives, local history records the keys retained, host capture flag and last successful transfer destination at creation. Drop missing local files from the displayed history. Remote completion is historical. Signed uploads generate a unique receipt with key and metadata to reject stale observations during orchestration.

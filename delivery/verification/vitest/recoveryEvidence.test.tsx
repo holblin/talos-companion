@@ -1,3 +1,4 @@
+import BackupPlan from "../../../client/backups/BackupPlan";
 import OmniSnapshots from "../../../client/backups/OmniSnapshots";
 import Secret from "../../../client/components/Secret";
 import { OmniConfiguration } from "../../../client/access/AccessPages";
@@ -51,7 +52,7 @@ const report: Report = {
     },
   },
 };
-function mount(element: React.ReactNode, data = report) {
+function mount(element: React.ReactNode, data: unknown = report) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -217,10 +218,63 @@ it("separates received snapshots from confirmed archive copies", async () => {
     bytes: 8198404,
     copies: i ? ["mounted"] : [],
   }));
-  mount(<OmniSnapshots />, data);
+  mount(<OmniSnapshots backups={[]} />, data);
   expect(await screen.findAllByText("8.20 MB")).toHaveLength(2);
-  screen.getByText("lab");
+  const events = userEvent.setup();
+  for (const title of screen.getAllByText("Omni snapshot · lab"))
+    await events.click(title);
+  expect(screen.getAllByRole("button", { name: "Edit name" })).toHaveLength(2);
   screen.getByText("/data/receiver/omni/" + cluster + "/one.snapshot");
   screen.getByText("No confirmed archive copy");
   screen.getByText(/Included in Mounted directory/);
+});
+
+it("requires explicit downtime consent and a key before enabling coordinated capture", async () => {
+  const events = userEvent.setup();
+  const fetchMock = mount(
+    <BackupPlan destination="drive" enabled interval={86400} />,
+    {
+      target: "https://omni.test",
+      host_available: true,
+      host: false,
+      clusters: false,
+      needs_key: false,
+      status: null,
+    },
+  );
+  await events.click(
+    await screen.findByRole("button", { name: "Choose what to back up" }),
+  );
+  await events.click(
+    screen.getByRole("checkbox", { name: /Request fresh etcd/ }),
+  );
+  await events.click(
+    screen.getByRole("checkbox", { name: /Capture Omni database/ }),
+  );
+  const save = screen.getByRole("button", { name: "Save backup plan" });
+  await events.click(save);
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
+  ).toHaveLength(0);
+  await events.type(
+    screen.getByLabelText("Omni backup service account key"),
+    "test-key",
+  );
+  await events.click(save);
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
+  ).toHaveLength(0);
+  await events.click(
+    screen.getByRole("checkbox", { name: /Allow the host helper/ }),
+  );
+  await events.click(save);
+  await waitFor(() => {
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
+    ).toHaveLength(1);
+  });
+  expect(
+    fetchMock.mock.calls.find(([, init]) => init?.method === "POST")?.[1]?.body,
+  ).toContain('"downtime_approved":true');
+  expect(screen.queryByLabelText("Omni backup service account key")).toBeNull();
 });

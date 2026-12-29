@@ -1,11 +1,17 @@
 import OmniClusters from "../../access/OmniClusters";
+import BackupTable from "../../backups/BackupTable";
 import Card from "../../components/Panel";
 import { Link } from "@react-spectrum/s2/Link";
 import { documentClass } from "../../components/layout";
 import RemoveAction from "../../components/RemoveAction";
 import EditAccountDialog from "../../setup/EditAccountDialog";
 import FilePicker from "../../components/FilePicker";
-import BackupDestinations, { BackupFrequency } from "../../backups/BackupSetup";
+import BackupDestinations, {
+  BackupFrequency,
+  RecoveryRetention,
+  recoverySummary,
+  type Retention,
+} from "../../backups/BackupSetup";
 import { classes, layout } from "../../components/layout";
 import Input from "../../components/Field";
 import Secret from "../../components/Secret";
@@ -67,6 +73,7 @@ import { useTask } from "../useTask";
 import { api, ApiError } from "../api";
 import QueryNotice from "../../components/QueryNotice";
 import RecoveryPlan from "../../setup/RecoveryPlan";
+import BackupPlan from "../../backups/BackupPlan";
 import OmniSnapshots from "../../backups/OmniSnapshots";
 import RecoveryEvidence from "../../backups/RecoveryEvidence";
 import RecoveryReadiness from "../../backups/RecoveryReadiness";
@@ -95,7 +102,7 @@ type User = {
   last_login_at?: number | null;
 };
 type Settings = {
-  retention: { recovery_keep_last: number; snapshot_keep_last: number };
+  retention: Retention;
   schedule: { enabled: boolean; interval_seconds: number; destination: string };
 };
 type Overview = {
@@ -113,7 +120,7 @@ type Overview = {
   network?: import("../../backups/BackupSetup").NetworkShare | null;
   drive: { client_id: string; folder_id: string; connected: boolean };
   streaming_backups: boolean;
-  retention: { recovery_keep_last: number; snapshot_keep_last: number };
+  retention: Retention;
 };
 const views: View[] = [
   "Overview",
@@ -366,16 +373,6 @@ export default function App() {
   }, [view, user, hash]);
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin"] });
-  }
-  async function createBackup(destination: string) {
-    await work(async () => {
-      const result = await api<{ name: string; warning: string | null }>(
-        "/api/backups",
-        { destination },
-      );
-      await refresh();
-      setNotice(result.warning ?? `Backup saved: ${result.name}`);
-    });
   }
   const messages = (
     <div aria-live="polite">
@@ -730,6 +727,15 @@ export default function App() {
               retention: {
                 recovery_keep_last: Number(data["recovery_keep_last"]),
                 snapshot_keep_last: Number(data["snapshot_keep_last"]),
+                ...(data["daily"] !== undefined
+                  ? {
+                      calendar: {
+                        daily: Number(data["daily"]),
+                        weekly: Number(data["weekly"]),
+                        monthly: Number(data["monthly"]),
+                      },
+                    }
+                  : {}),
               },
               schedule: {
                 enabled: data["enabled"] === "on",
@@ -753,36 +759,30 @@ export default function App() {
           seconds={overview.settings.schedule.interval_seconds}
         />
         <Picker
-          label={<>Scheduled destination</>}
+          label="Scheduled destination"
+          description="Every backup is saved locally first. Choose one additional destination if needed."
           name="destination"
           defaultValue={overview.settings.schedule.destination}
           styles={style({ width: "full", marginY: 12 })}
         >
-          <PickerItem id="local">Local storage</PickerItem>
+          <PickerItem id="local">Local storage only</PickerItem>
           <PickerItem id="network" isDisabled={!overview.network}>
-            Remote NFS / SMB
+            Local storage + NFS / SMB
           </PickerItem>
-          {overview.settings.schedule.destination === "mounted" && (
+          {(overview.mounted ||
+            overview.settings.schedule.destination === "mounted") && (
             <PickerItem id="mounted">
-              Local storage (legacy directory)
+              Local storage + mounted directory
             </PickerItem>
           )}
           <PickerItem id="drive" isDisabled={!overview.drive.connected}>
-            Google Drive
+            Local storage + Google Drive
           </PickerItem>
         </Picker>
         <Disclosure styles={style({ marginY: 24 })}>
           <DisclosureTitle>Retention settings</DisclosureTitle>
           <DisclosurePanel>
-            <Input
-              label="Recovery files to keep per destination"
-              name="recovery_keep_last"
-              type="number"
-              min={0}
-              max={1000000}
-              step={1}
-              defaultValue={overview.settings.retention.recovery_keep_last}
-            />
+            <RecoveryRetention retention={overview.settings.retention} />
             <Input
               label="Omni snapshots to keep per cluster"
               name="snapshot_keep_last"
@@ -793,7 +793,7 @@ export default function App() {
               defaultValue={overview.settings.retention.snapshot_keep_last}
             />
             <p className={documentClass("p", classes("hint"))}>
-              Use 0 to keep everything. Retention applies after the next
+              Use 0 to keep all Omni snapshots. Retention applies after the next
               successful backup.
             </p>
           </DisclosurePanel>
@@ -918,16 +918,6 @@ export default function App() {
                   : "Your account."}
               </h1>
             </div>
-            {user.admin && view === "Backups" && (
-              <Button
-                isDisabled={busy}
-                onPress={() => void createBackup("local")}
-                type="button"
-                variant="accent"
-              >
-                {busy ? "Working…" : "Create local backup"}
-              </Button>
-            )}
           </div>
           {messages}
           {user.admin &&
@@ -1121,14 +1111,41 @@ export default function App() {
             )}
             {user.admin && view === "Backups" && (
               <>
-                <Card title="Omni snapshots">
-                  <OmniSnapshots />
+                {overview && (
+                  <Card title="Backup plan">
+                    <BackupPlan
+                      destination={overview.settings.schedule.destination}
+                      enabled={overview.settings.schedule.enabled}
+                      interval={overview.settings.schedule.interval_seconds}
+                    />
+                  </Card>
+                )}
+                <Card title="Backup history">
+                  <OmniSnapshots backups={backups} />
+                  {overview && (
+                    <ContextHelp title="About recovery files and retention">
+                      <p className={documentClass("p")}>
+                        Recovery files contain password hashes and identity
+                        keys. Encryption uses your BACKUP_PASSPHRASE. Recovery
+                        files stream without a fixed size cap. Retention:{" "}
+                        {recoverySummary(overview.retention)}
+                        {"; "}
+                        {overview.retention.snapshot_keep_last
+                          ? `newest ${String(overview.retention.snapshot_keep_last)} Omni snapshots per cluster`
+                          : "all received Omni snapshots"}
+                        .
+                      </p>
+                    </ContextHelp>
+                  )}
                 </Card>
+                <Disclosure>
+                  <DisclosureTitle>Backup settings</DisclosureTitle>
+                  <DisclosurePanel>{backupSettings}</DisclosurePanel>
+                </Disclosure>
                 {overview && (
                   <BackupDestinations
                     initialEditing={hash === "google-drive" ? "drive" : null}
                     overview={overview}
-                    createBackup={createBackup}
                     refresh={refresh}
                   />
                 )}
@@ -1148,37 +1165,6 @@ export default function App() {
                     </Card>
                   </>
                 )}
-                <Card title="Backup history">
-                  <p className={documentClass("p")}>
-                    Encrypted Companion recovery files. Use Create local backup
-                    to include received snapshots according to your retention
-                    settings.
-                  </p>
-                  {backupsQuery.data !== undefined && (
-                    <RecoveryFiles backups={backups} />
-                  )}
-                  {overview && (
-                    <ContextHelp title="About recovery files and retention">
-                      <p className={documentClass("p")}>
-                        Recovery files contain password hashes and identity
-                        keys. Encryption uses your BACKUP_PASSPHRASE. Recovery
-                        files stream without a fixed size cap. Retention:{" "}
-                        {overview.retention.recovery_keep_last
-                          ? `newest ${String(overview.retention.recovery_keep_last)} recovery files per destination`
-                          : "all recovery files"}
-                        {"; "}
-                        {overview.retention.snapshot_keep_last
-                          ? `newest ${String(overview.retention.snapshot_keep_last)} Omni snapshots per cluster`
-                          : "all received Omni snapshots"}
-                        .
-                      </p>
-                    </ContextHelp>
-                  )}
-                </Card>
-                <Disclosure>
-                  <DisclosureTitle>Backup settings</DisclosureTitle>
-                  <DisclosurePanel>{backupSettings}</DisclosurePanel>
-                </Disclosure>
                 <Disclosure>
                   <DisclosureTitle>
                     Omni credentials and recovery material
@@ -1801,15 +1787,13 @@ export default function App() {
   );
 }
 
-const BackupTable = lazy(() => import("../../backups/BackupTable"));
 function RecoveryFiles({ backups }: { backups: Backup[] }) {
   return (
-    <Suspense
-      fallback={
-        <ProgressCircle aria-label="Loading recovery files" isIndeterminate />
-      }
-    >
-      <BackupTable backups={backups} />
-    </Suspense>
+    <BackupTable
+      backups={backups}
+      snapshots={[]}
+      names={{}}
+      snapshotDetails={() => null}
+    />
   );
 }

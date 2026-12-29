@@ -44,9 +44,9 @@ pub async fn upload(
         .file_name()
         .ok_or_else(|| bad("Missing filename"))?
         .to_owned();
-    if !valid(&name) {
+    if !valid(&name) || name.starts_with("omni-host-") {
         return Err(bad(
-            "Use a filename with letters, numbers, dots, dashes, or underscores",
+            "The omni-host- prefix is reserved. Use a filename with letters, numbers, dots, dashes, or underscores",
         ));
     }
     let bytes = field
@@ -68,12 +68,12 @@ pub async fn download(
     State(app): State<App>,
     headers: HeaderMap,
     Path(name): Path<String>,
-) -> Result<([(header::HeaderName, String); 2], Vec<u8>)> {
+) -> Result<([(header::HeaderName, String); 2], axum::body::Body)> {
     auth::admin(&app, &headers).await?;
     if !valid(&name) {
         return Err(bad("Invalid filename"));
     }
-    let bytes = tokio::fs::read(app.data.join("vault").join(&name))
+    let file = tokio::fs::File::open(app.data.join("vault").join(&name))
         .await
         .map_err(anyhow::Error::from)?;
     Ok((
@@ -84,7 +84,7 @@ pub async fn download(
                 format!("attachment; filename=\"{name}\""),
             ),
         ],
-        bytes,
+        axum::body::Body::from_stream(tokio_util::io::ReaderStream::new(file)),
     ))
 }
 pub async fn remove(

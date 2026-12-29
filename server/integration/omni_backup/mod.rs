@@ -1,4 +1,4 @@
-//! The only permitted Omni mutation is the fixed S3 destination resource.
+//! This module only manages the fixed S3 destination resource.
 use super::{endpoint_checks, omni};
 use crate::{identity::auth, runtime::model::*, storage::evidence};
 use axum::{Json, extract::State, http::HeaderMap};

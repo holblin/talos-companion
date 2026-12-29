@@ -13,6 +13,10 @@ flowchart TD
     n3 --> Download[Full YAML] --> Owner[Owner restarts Omni] --> API[Confirmed S3 update]
     n1 --> n4
     n5 --> n6["OIDC callback"]
+    API --> Run[Optional coordinated backup]
+    Run --> Discovery[Check visible clusters and UUIDs]
+    Discovery --> Requests[Manual etcd requests]
+    Requests --> Receiver[Verify new signed uploads]
 ```
 
 ## Modules
@@ -21,3 +25,4 @@ flowchart TD
 - [Omni configuration lifecycle](omni/README.md) — Validate profiles and origins.
 - [Omni backup API](omni_backup/README.md)
 - [Omni cluster inventory](omni_clusters/README.md)
+- [Manual cluster backups](cluster_backup/README.md)

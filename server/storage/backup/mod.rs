@@ -2,7 +2,7 @@ use crate::{
     identity::auth,
     runtime::model::*,
     storage::backup_format,
-    storage::{evidence, retention},
+    storage::{coordinator, evidence, retention},
 };
 use axum::{
     Json,
@@ -63,6 +63,7 @@ fn archive(
     directory: &Path,
     name: &str,
     settings: &crate::storage::settings::Settings,
+    inputs: &coordinator::Inputs,
 ) -> anyhow::Result<evidence::Archive> {
     let mut tmp = tempfile::NamedTempFile::new_in(directory)?;
     let mut members = std::collections::BTreeMap::new();
@@ -104,7 +105,14 @@ fn archive(
                 }
             }
         }
+        inputs.verify(&members)?;
         append_receiver(&mut tar, receiver, &omitted)?;
+        if let Some(capture) = &inputs.capture {
+            tar.append_path_with_name(
+                capture.path(),
+                format!("vault/omni-host-{}.tar", capture.id),
+            )?;
+        }
         tar.append_dir_all("vault", receiver.parent().unwrap().join("vault"))?;
         let encrypted = tar.into_inner()?;
         let mut output = encrypted.finish()?;
@@ -120,6 +128,7 @@ fn archive(
         bytes,
         snapshots,
         members: Some(members),
+        host_capture: inputs.capture.is_some(),
         digest: hex::encode(hash.finalize()),
         read_at: None,
     })
@@ -161,38 +170,47 @@ pub async fn create(app: &App, destination: &str, scheduled: bool) -> Result<Val
     let destination = destination.to_owned();
     tokio::spawn(async move {
         let _serial = app.backup_lock.lock().await;
-        if !matches!(
-            destination.as_str(),
-            "local" | "mounted" | "network" | "drive"
-        ) {
-            return Err(bad("Unknown destination"));
+        if scheduled {
+            return coordinator::run(&app, &destination, true).await;
         }
-        let target = evidence::target(
-            &app,
-            app.store.read().await.as_ref().ok_or_else(denied)?,
-            &destination,
-        );
-        let result = create_inner(&app, &destination, scheduled, &target).await;
-        if result.is_err() {
-            evidence::record(
-                &app.data,
-                &destination,
-                &target,
-                scheduled,
-                None,
-                Some("Backup did not finish. Check server logs and destination configuration."),
-            );
-        }
-        result
+        package(&app, &destination, false, coordinator::Inputs::default()).await
     })
     .await
     .map_err(anyhow::Error::from)?
+}
+pub(super) async fn package(
+    app: &App,
+    destination: &str,
+    scheduled: bool,
+    inputs: coordinator::Inputs,
+) -> Result<Value> {
+    if !matches!(destination, "local" | "mounted" | "network" | "drive") {
+        return Err(bad("Unknown destination"));
+    }
+    let target = evidence::target(
+        app,
+        app.store.read().await.as_ref().ok_or_else(denied)?,
+        destination,
+    );
+    let result = create_inner(app, destination, scheduled, &target, inputs).await;
+    if result.is_err() {
+        evidence::record(
+            &app.data,
+            destination,
+            &target,
+            scheduled,
+            None,
+            Some("Backup did not finish. Check server logs and destination configuration."),
+        );
+    }
+    result
 }
 async fn create_inner(
     app: &App,
     destination: &str,
     scheduled: bool,
     target_id: &str,
+    inputs: coordinator::Inputs,
 ) -> Result<Value> {
     let settings = app.settings.borrow().clone();
     if destination == "mounted" && app.mounted.is_none() {
@@ -216,11 +234,11 @@ async fn create_inner(
     let pass = app.backup_passphrase.clone();
     let snapshot_name = name.clone();
     let keep_snapshots = settings.retention.snapshot_keep_last;
-    let keep = settings.retention.recovery_keep_last;
+    let keep = settings.retention;
     let (committed,retention_warning) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
         // The lock lives in this worker too, so aborting an HTTP handler cannot expose a half-read source.
         let _io = io_guard;
-        let committed=archive(&state, &data.join("receiver"), &pass, &data.join("backups"), &snapshot_name, &settings)?;
+        let committed=archive(&state, &data.join("receiver"), &pass, &data.join("backups"), &snapshot_name, &settings, &inputs)?;
         // Expire received snapshots only AFTER a new complete, durable recovery file exists.
         Ok((committed,retention::received_snapshots(&data.join("receiver"), keep_snapshots).err().map(|e| {
             tracing::error!(error=%e,"received snapshot retention failed");
@@ -246,6 +264,9 @@ async fn create_inner(
             None,
             Some("Transfer started without a confirmed result."),
         );
+    }
+    if destination != "local" {
+        coordinator::copying(app, &name);
     }
     let transfer: anyhow::Result<Option<anyhow::Error>> = match destination {
         "mounted" => {

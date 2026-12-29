@@ -62,6 +62,9 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/omni/check` | `endpoint_checks::run` | [Endpoint verification](integration/endpoint_checks/README.md) |
 | `GET` | `/api/omni/ca` | `omni::ca` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `GET` | `/api/omni/talos-ca` | `omni::talos_ca` | [Omni configuration lifecycle](integration/omni/README.md) |
+| `GET` | `/api/backup-plan` | `coordinator::get` | [Backup plan](storage/coordinator/README.md) |
+| `POST` | `/api/backup-plan` | `coordinator::save` | [Backup plan](storage/coordinator/README.md) |
+| `POST` | `/api/backup-run` | `coordinator::start` | [Backup run](storage/coordinator/README.md) |
 | `GET` | `/api/backups` | `backup::list` | [Archive creation and restore](storage/backup/README.md) |
 | `POST` | `/api/backups` | `backup::make` | [Archive creation and restore](storage/backup/README.md) |
 | `POST` | `/api/backups/mounted/check` | `backup::check_mounted` | [Archive creation and restore](storage/backup/README.md) |
