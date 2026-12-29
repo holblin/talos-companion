@@ -1,5 +1,7 @@
 # Connect Talos Omni
 
+For builds with the optional [Linux host helper](omni-host.md), an operator can enable reviewed restarts or cold captures. Published 0.3.29 does not include this native helper.
+
 ## Guided update of an existing installation
 
 1. Open **Omni configuration**. The progress chart resumes your current review. Choose **Connect an existing Omni instance** to start over. Verify the access method and Omni HTTPS address. Enter the HTTPS address Omni already advertises, including any custom port. Cloudflare or Tailscale can serve Companion while Omni stays on your LAN.

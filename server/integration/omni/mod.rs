@@ -694,6 +694,36 @@ pub async fn download_bootstrap(
     }
     Ok(yaml_download(bootstrap_document(store, bootstrap)?))
 }
+pub(super) fn reviewed(store: &Store, req: &Request) -> Result<(String, String)> {
+    let planned = plan(store, req, Path::new(MANAGED))?;
+    if req.revision.as_deref() != planned["revision"].as_str() {
+        return Err(bad(
+            "Configuration changed. Preview again before downloading",
+        ));
+    }
+    if planned["address_conflict"] == true {
+        return Err(bad(
+            "Verify the existing advertised Omni address or explicitly preview an address migration",
+        ));
+    }
+    let mut value = parse(&req.primary_config)?;
+    let mut replacement = overlay(store, &req.integration);
+    if req.migrate_address {
+        replacement["services"] =
+            json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
+    }
+    merge(&mut value, &replacement);
+    value["etcdBackup"]
+        .as_object_mut()
+        .ok_or_else(|| bad("Invalid backup configuration"))?
+        .remove("localPath");
+    let yaml = serde_yaml_ng::to_string(&value).map_err(anyhow::Error::from)?;
+    let callback: String = planned["callback"]
+        .as_str()
+        .ok_or_else(|| bad("Invalid callback"))?
+        .into();
+    Ok((yaml, callback))
+}
 pub async fn download_existing(
     State(app): State<App>,
     headers: HeaderMap,
@@ -709,38 +739,17 @@ pub async fn download_existing(
     if origin(&req.integration.companion_url)? != origin(&app.issuer())? {
         return Err(bad("Use Companion's active HTTPS issuer"));
     }
+    let _serial = app
+        .backup_lock
+        .try_lock()
+        .map_err(|_| bad("Another operation is running."))?;
     let mut guard = app.store.write().await;
     let mut store = guard.clone().ok_or_else(denied)?;
     if !store.users.iter().any(|u| u.id == actor.id && u.admin) {
         return Err(denied());
     }
-    let planned = plan(&store, &req, Path::new(MANAGED))?;
-    if req.revision.as_deref() != planned["revision"].as_str() {
-        return Err(bad(
-            "Configuration changed. Preview again before downloading",
-        ));
-    }
-    if planned["address_conflict"] == true {
-        return Err(bad(
-            "Verify the existing advertised Omni address or explicitly preview an address migration",
-        ));
-    }
-    let mut value = parse(&req.primary_config)?;
-    let mut replacement = overlay(&store, &req.integration);
-    if req.migrate_address {
-        replacement["services"] =
-            json!({"api":{"advertisedURL":origin(&req.integration.omni_url)?}});
-    }
-    merge(&mut value, &replacement);
-    value["etcdBackup"]
-        .as_object_mut()
-        .ok_or_else(|| bad("Invalid backup configuration"))?
-        .remove("localPath");
-    let yaml = serde_yaml_ng::to_string(&value).map_err(anyhow::Error::from)?;
-    store.redirect_uri = planned["callback"]
-        .as_str()
-        .ok_or_else(|| bad("Invalid callback"))?
-        .into();
+    let (yaml, callback) = reviewed(&store, &req)?;
+    store.redirect_uri = callback;
     app.persist(&store)?;
     crate::storage::evidence::configured(&app, &store, "existing", req.integration.profile.clone());
     *guard = Some(store);

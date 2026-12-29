@@ -24,6 +24,7 @@ flowchart TD
 - [Access and Omni page selection](AccessPages/README.md) — Load the shared access catalog and distinguish public URL administration from configuring Omni.
 - [Public URL administration](PublicUrls/README.md) — Match checks to saved access entries and identify the active issuer.
 - [Network repair and rehearsal](NetworkRepair/README.md) — Recover local access and track independent owner checks without activating an issuer.
+- [Reviewed Omni host apply](OmniHostApply/README.md) — Confirm a reviewed replacement and monitor host recovery.
 - [Connection and repair workflow](OmniSetup/README.md) — Coordinate LAN, Cloudflare and Tailscale steps.
 - [Verification retry policy](verifyCompanion/README.md) — Retry failed checks at up to five-second intervals until the ten-minute deadline.
 - [New Omni configuration](OmniBootstrap/README.md) — Use server-provided bootstrap state and keep pending edits distinct from generated configuration.

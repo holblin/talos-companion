@@ -4,7 +4,7 @@
 
 ## Contract
 
-Validate profiles and origins. Build bootstrap YAML from saved credentials and validated paths. For managed repair, recompute the plan after checking all three endpoints. Require the active origin and matching revision. Save the previous overlay in the vault and attempt to restore it on state persistence failure. Never write to the live primary file. On reviewed export, merge the identity and S3 settings, remove the local backup path and preserve services including an absent advertised URL. Bind the callback to the checked Omni origin. Block conflicting exports unless the owner requests a fresh plan with `migrate_address: true`. Bind that flag to the revision. Overlays cannot migrate addresses. Preserve unrelated values.
+Validate profiles and origins. Build bootstrap YAML from saved credentials and validated paths. For managed repair, recompute the plan after checking all three endpoints. Require the active origin and matching revision. Save the previous overlay in the vault and attempt to restore it on state persistence failure. The web process never writes the primary file. Only the optional [host agent](../host_agent/README.md) may install a reviewed replacement through the transaction engine. On reviewed export, merge the identity and S3 settings, remove the local backup path and preserve services including an absent advertised URL. Bind the callback to the checked Omni origin. Block conflicting exports unless the owner requests a fresh plan with `migrate_address: true`. Bind that flag to the revision. Overlays cannot migrate addresses. Preserve unrelated values.
 
 ```mermaid
 flowchart TD

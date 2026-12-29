@@ -17,6 +17,10 @@ mod identity {
 mod integration {
     pub(crate) mod cluster_backup;
     pub(crate) mod endpoint_checks;
+    pub(crate) mod host_agent;
+    pub(crate) mod host_bridge;
+    pub(crate) mod host_capture;
+    pub(crate) mod host_transaction;
     pub(crate) mod omni;
     pub(crate) mod omni_backup;
     pub(crate) mod omni_clusters;
@@ -41,5 +45,8 @@ mod storage {
 }
 
 fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("omni-host") {
+        return integration::host_agent::run();
+    }
     runtime::main::run()
 }

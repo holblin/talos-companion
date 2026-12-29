@@ -1,3 +1,4 @@
+import OmniHostApply from "../OmniHostApply";
 import OmniProgress from "../OmniProgress";
 import { downloadOmni } from "../omniDownloads";
 import Panel from "../../components/Panel";
@@ -371,6 +372,22 @@ export default function SetupFlow({
   }, [step, busy, address, certificate, preview, retry]);
   const allReady =
     checks?.checks.length === 3 && checks.checks.every((result) => result.ok);
+  const reviewed =
+    source.trim() && plan
+      ? {
+          integration: settings,
+          primary_config: source,
+          revision: plan.revision,
+          migrate_address: plan.migrate_address,
+        }
+      : null;
+  async function completeReview(message: string) {
+    setAccepted(false);
+    setNotice(message);
+    await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    await queryClient.invalidateQueries({ queryKey: ["omni-connection"] });
+    onExport?.();
+  }
   const provider =
     settings.profile === "cloudflare" ? "Cloudflare" : "Tailscale";
   const addresses = (
@@ -1358,43 +1375,34 @@ export default function SetupFlow({
                 I have a recovery copy and approve the callback, sign-in and
                 backup changes shown above.
               </Checkbox>
-              <ButtonGroup slot={null}>
-                {source.trim() && (
-                  <Button
-                    variant="accent"
-                    isDisabled={
-                      !accepted ||
-                      busy ||
-                      !allReady ||
-                      settings.companion_url !== status?.active_issuer
-                    }
-                    onPress={() => {
-                      void work(async () => {
-                        await api("/api/omni/connection/finish", settings);
-                        await downloadOmni("/api/omni/existing/config", {
-                          integration: settings,
-                          primary_config: source,
-                          revision: plan.revision,
-                          migrate_address: plan.migrate_address,
-                        });
-                        setAccepted(false);
-                        setNotice(
-                          "Replacement downloaded. Replace the file and restart Omni.",
-                        );
-                        await queryClient.invalidateQueries({
-                          queryKey: ["admin"],
-                        });
-                        await queryClient.invalidateQueries({
-                          queryKey: ["omni-connection"],
-                        });
-                        onExport?.();
-                      });
-                    }}
-                  >
-                    Download reviewed omni.yaml
-                  </Button>
-                )}
-              </ButtonGroup>
+              {reviewed && (
+                <OmniHostApply
+                  key={reviewed.revision}
+                  request={reviewed}
+                  disabled={
+                    !accepted ||
+                    busy ||
+                    !allReady ||
+                    settings.companion_url !== status?.active_issuer
+                  }
+                  onDownload={() => {
+                    void work(async () => {
+                      await api("/api/omni/connection/finish", settings);
+                      await downloadOmni("/api/omni/existing/config", reviewed);
+                      await completeReview(
+                        "Replacement downloaded. Replace the file and restart Omni.",
+                      );
+                    });
+                  }}
+                  onApplied={() => {
+                    void work(() =>
+                      completeReview(
+                        "Omni API health verified. Confirm the new sign-in and test an S3 backup.",
+                      ),
+                    );
+                  }}
+                />
+              )}
               <Disclosure styles={style({ marginY: 12 })}>
                 <DisclosureTitle>
                   Advanced options and manual downloads

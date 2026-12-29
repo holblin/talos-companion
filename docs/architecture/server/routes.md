@@ -50,6 +50,8 @@ Use the owner link for behavior and the handler name for request and response ty
 | `POST` | `/api/omni/bootstrap` | `omni::generate` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `GET` | `/api/omni/bootstrap/config` | `omni::download_bootstrap` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/bootstrap/check` | `omni::check_bootstrap` | [Omni configuration lifecycle](integration/omni/README.md) |
+| `GET` | `/api/omni/host` | `host_bridge::get` | [Host exchange](integration/host_bridge/README.md) |
+| `POST` | `/api/omni/host` | `host_bridge::apply` | [Host exchange](integration/host_bridge/README.md) |
 | `POST` | `/api/omni/existing/config` | `omni::download_existing` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/plan` | `omni::preview` | [Omni configuration lifecycle](integration/omni/README.md) |
 | `POST` | `/api/omni/discover` | `omni::discover` | [Omni configuration lifecycle](integration/omni/README.md) |

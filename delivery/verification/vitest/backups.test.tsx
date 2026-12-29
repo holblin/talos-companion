@@ -289,11 +289,19 @@ it("switches the native setup to NFS export and identity fields", async () => {
   vi.stubGlobal("fetch", fetch);
   mount();
   await events.click(screen.getByRole("button", { name: "Set up NFS / SMB" }));
-  await new User()
-    .createTester("Select", {
-      root: screen.getByRole("button", { name: /Share protocol/ }),
-    })
-    .toggleOptionSelection({ option: "NFSv3" });
+  const protocol = await screen.findByRole("button", {
+    name: /Share protocol/,
+  });
+  await events.click(protocol);
+  await events.click(await screen.findByRole("option", { name: "NFSv3" }));
+  await waitFor(
+    () => {
+      expect(document.activeElement).toBe(protocol);
+    },
+    {
+      timeout: 3500,
+    },
+  );
   expect(screen.queryByLabelText(/SMB password/)).toBeNull();
   await events.type(
     screen.getByLabelText(/Server hostname/),

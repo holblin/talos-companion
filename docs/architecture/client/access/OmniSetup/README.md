@@ -18,6 +18,7 @@ flowchart TD
     Choice -->|Keep| Check[Check imported address] --> Review
     Choice -->|Migrate| New[Preview explicit URL change] --> Consent
     Match -->|Yes| Consent[Owner approves] --> Save[Verify and save network] --> Download[Download full YAML and register callback] --> Owner[Owner replaces file and restarts Omni]
+    Consent --> Host[Optional host apply without migration] --> Confirm[Confirm restart] --> Health[Wait for successful API check] --> Verify[Verify sign-in and S3]
     Origin --> Identity[Companion identity check]
     Origin --> S3[Backup receiver check]
     n5["Existing configuration"] --> n6["Discovery"] --> n7["Plan"]
@@ -37,7 +38,7 @@ Display the selected Companion URL as the backup receiver. Use it for checks, sa
 
 - Implementation [client/access/OmniSetup/index.tsx](../../../../../client/access/OmniSetup/index.tsx)
 
-**Related modules** · [YAML download transport](../omniDownloads/README.md) · [Document section](../../components/Panel/README.md) · [Shared layout styles](../../components/layout/README.md) · [Single file selection](../../components/FilePicker/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [JSON transport](../../shell/api/README.md) · [Verification retry policy](../verifyCompanion/README.md) · [Omni identity provider](../../../server/identity/oidc/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md) · [Omni configuration lifecycle](../../../server/integration/omni/README.md) · [Connector control protocol](../../../server/access/connections/README.md) · [Endpoint verification](../../../server/integration/endpoint_checks/README.md)
+**Related modules** · [Reviewed Omni host apply](../OmniHostApply/README.md) · [YAML download transport](../omniDownloads/README.md) · [Document section](../../components/Panel/README.md) · [Shared layout styles](../../components/layout/README.md) · [Single file selection](../../components/FilePicker/README.md) · [Mutation feedback](../../shell/useTask/README.md) · [JSON transport](../../shell/api/README.md) · [Verification retry policy](../verifyCompanion/README.md) · [Omni identity provider](../../../server/identity/oidc/README.md) · [HTTPS access and issuer selection](../../../server/access/companion_setup/README.md) · [Omni configuration lifecycle](../../../server/integration/omni/README.md) · [Connector control protocol](../../../server/access/connections/README.md) · [Endpoint verification](../../../server/integration/endpoint_checks/README.md)
 
 ## Acceptance scenario
 

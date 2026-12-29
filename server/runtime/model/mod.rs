@@ -185,6 +185,7 @@ pub struct App {
     pub store: Arc<RwLock<Option<Store>>>,
     pub memory: Arc<Mutex<Memory>>,
     pub io: Arc<RwLock<()>>,
+    pub host_progress: Arc<std::sync::Mutex<serde_json::Value>>,
     pub backup_progress: Arc<std::sync::Mutex<serde_json::Value>>,
     pub backup_lock: Arc<Mutex<()>>,
     pub settings: tokio::sync::watch::Sender<crate::storage::settings::Settings>,
@@ -267,6 +268,7 @@ impl App {
                 attempts: Vec::new(),
             })),
             io: Arc::new(RwLock::new(())),
+            host_progress: Default::default(),
             backup_progress: Default::default(),
             backup_lock: Arc::new(Mutex::new(())),
             settings: tokio::sync::watch::channel(crate::storage::settings::Settings::load(&data)?)

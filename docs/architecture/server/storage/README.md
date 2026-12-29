@@ -44,10 +44,10 @@ flowchart TD
 
 ## Why separate containers
 
-Companion provides identity and backup storage while Omni is unavailable. Running both daemons in one image would require supervision and couple their upgrades. Keep independent images and lifecycle boundaries. Omni requests use its authenticated API. The optional host helper accepts no commands or configuration writes and has no route to change authentication or S3 settings. A future configuration operation would need a separately reviewed diff, preserved original, health checks and rollback.
+Companion provides identity and backup storage while Omni is unavailable. Running both daemons in one image would require supervision and couple their upgrades. Keep independent images and lifecycle boundaries. Omni requests use its authenticated API. The Python capture helper only accepts capture IDs. The alternative [native helper](../../../omni-host.md) supports capture and a separately enabled, reviewed configuration transaction.
 
 ### Configuration ownership
 
 Keep one source of truth per setting. Companion can prepare the OIDC issuer, client credentials, scopes and callback, and configure the S3 receiver and bucket. The operator owns advertised addresses, machine and Kubernetes endpoints, account UUID, storage, certificates and unrelated authentication choices. Continue using reviewed configuration files for restart-bound changes. Service accounts used to trigger snapshots do not authorize configuration edits.
 
-A future host apply operation should compare the reviewed file digest with the live file, reject drift, write only approved fields atomically and preserve a private rollback copy. Verify the API, a real sign-in and a signed test upload before retiring the previous credentials. Keep an independent path to the host if either application fails.
+Host apply compares the reviewed file digest with the live file, rejects drift, writes only approved fields atomically and preserves a private rollback copy. Verify the API, a real sign-in and a signed test upload before retiring the previous credentials. Keep an independent path to the host if either application fails.

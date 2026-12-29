@@ -1,7 +1,7 @@
 use crate::{
     access::{companion_setup, connection_agent, connections},
     identity::{auth, oidc, recovery},
-    integration::{endpoint_checks, omni, omni_backup, omni_clusters},
+    integration::{endpoint_checks, host_bridge, omni, omni_backup, omni_clusters},
     runtime::model::*,
     storage::{backup, coordinator, drive, evidence, network_backup, receiver, settings, vault},
 };
@@ -141,6 +141,10 @@ fn router(app: App) -> Router {
         )
         .route("/api/omni/bootstrap/config", get(omni::download_bootstrap))
         .route("/api/omni/bootstrap/check", post(omni::check_bootstrap))
+        .route(
+            "/api/omni/host",
+            get(host_bridge::get).post(host_bridge::apply),
+        )
         .route("/api/omni/existing/config", post(omni::download_existing))
         .route("/api/omni/plan", post(omni::preview))
         .route("/api/omni/discover", post(omni::discover))
@@ -298,6 +302,7 @@ mod tests {
                 attempts: vec![],
             })),
             io: Default::default(),
+            host_progress: Default::default(),
             backup_progress: Default::default(),
             backup_lock: Default::default(),
             settings: tokio::sync::watch::channel(settings::Settings::default()).0,

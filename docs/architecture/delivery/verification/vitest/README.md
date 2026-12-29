@@ -38,3 +38,5 @@ Run mise run web:check. Revisit the CSP assertions when updating React Aria and 
 
 **Related tests** · [csp.test.tsx](../../../../../delivery/verification/vitest/csp.test.tsx) · [frontend.test.tsx](../../../../../delivery/verification/vitest/frontend.test.tsx)
 - Implementation [delivery/verification/vitest/omniClusters.test.tsx](../../../../../delivery/verification/vitest/omniClusters.test.tsx)
+
+- Implementation [delivery/verification/vitest/omniHostApply.test.tsx](../../../../../delivery/verification/vitest/omniHostApply.test.tsx)

@@ -26,3 +26,7 @@ flowchart TD
 - [Omni backup API](omni_backup/README.md)
 - [Omni cluster inventory](omni_clusters/README.md)
 - [Manual cluster backups](cluster_backup/README.md)
+- [Host configuration transaction](host_transaction/README.md)
+- [Omni cold capture](host_capture/README.md)
+- [Standalone Omni host process](host_agent/README.md)
+- [Reviewed host exchange](host_bridge/README.md)
